@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICU Survival Guide for Residents</title>
+<style>
+  /* Password Gate */
+  .pw-gate {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(135deg, #1a5276 0%, #2e86c1 100%);
+    z-index: 9999; display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+  }
+  .pw-gate.hidden { display: none; }
+  .pw-box { background: #fff; border-radius: 12px; padding: 40px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.3); max-width: 380px; width: 90%; }
+  .pw-box h1 { font-size: 22px; color: #1a5276; margin-bottom: 6px; }
+  .pw-box p { font-size: 13px; color: #7f8c8d; margin-bottom: 20px; }
+  .pw-box input { width: 100%; padding: 12px 16px; border: 2px solid #dee2e6; border-radius: 8px; font-size: 16px; text-align: center; letter-spacing: 4px; outline: none; transition: border 0.2s; }
+  .pw-box input:focus { border-color: #2e86c1; }
+  .pw-box input.shake { animation: shake 0.4s; border-color: #c0392b; }
+  .pw-box button { margin-top: 16px; width: 100%; padding: 12px; background: #1a5276; color: #fff; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; transition: background 0.2s; }
+  .pw-box button:hover { background: #2e86c1; }
+  .pw-err { color: #c0392b; font-size: 13px; margin-top: 10px; min-height: 20px; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  :root {
+    --bg: #f8f9fa; --card: #ffffff; --accent: #1a5276; --accent2: #2e86c1;
+    --danger: #c0392b; --warn: #e67e22; --success: #27ae60;
+    --text: #2c3e50; --muted: #7f8c8d; --border: #dee2e6;
+    --sidebar-w: 280px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh;
+    background: var(--accent); color: #ecf0f1; overflow-y: auto; z-index: 100;
+    padding: 16px 0; font-size: 13px;
+  }
+  .sidebar h2 { text-align: center; font-size: 15px; padding: 8px 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.15); margin-bottom: 8px; }
+  .sidebar a { display: block; color: #d5dbdb; text-decoration: none; padding: 6px 16px; transition: all 0.2s; }
+  .sidebar a:hover, .sidebar a.active { background: rgba(255,255,255,0.1); color: #fff; }
+  .sidebar .nav-section { font-weight: 700; color: #85c1e9; padding: 12px 16px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .sidebar .sub { padding-left: 28px; font-size: 12px; }
+
+  /* Main */
+  .main { margin-left: var(--sidebar-w); padding: 24px 32px 60px; max-width: 1000px; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: 8px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid var(--accent2); }
+  .card.danger { border-left-color: var(--danger); }
+  .card.warn { border-left-color: var(--warn); }
+  .card.success { border-left-color: var(--success); }
+
+  h1 { font-size: 28px; color: var(--accent); margin-bottom: 8px; padding-top: 20px; }
+  h2 { font-size: 22px; color: var(--accent); margin: 32px 0 16px; padding-top: 16px; border-bottom: 2px solid var(--accent2); padding-bottom: 8px; }
+  h3 { font-size: 17px; color: var(--accent2); margin: 20px 0 10px; }
+  h4 { font-size: 15px; color: var(--text); margin: 14px 0 6px; }
+
+  p { margin-bottom: 10px; }
+  ul, ol { margin: 8px 0 12px 24px; }
+  li { margin-bottom: 4px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 13px; }
+  th { background: var(--accent); color: #fff; padding: 8px 10px; text-align: left; font-weight: 600; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) { background: #f4f6f7; }
+  tr:hover { background: #eaf2f8; }
+
+  /* Alert boxes */
+  .alert { padding: 12px 16px; border-radius: 6px; margin: 12px 0; font-size: 14px; }
+  .alert-danger { background: #fdedec; border: 1px solid #f5b7b1; color: var(--danger); }
+  .alert-warn { background: #fef5e7; border: 1px solid #fad7a0; color: #b7950b; }
+  .alert-info { background: #eaf2f8; border: 1px solid #aed6f1; color: var(--accent); }
+  .alert-success { background: #eafaf1; border: 1px solid #a9dfbf; color: var(--success); }
+
+  /* Key value */
+  .kv { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .kv span { background: #eaf2f8; padding: 4px 10px; border-radius: 4px; font-size: 13px; font-weight: 500; }
+  .kv .red { background: #fdedec; color: var(--danger); }
+  .kv .green { background: #eafaf1; color: var(--success); }
+
+  /* Figure gallery */
+  .fig-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .fig-row a { display: block; }
+  .fig-row img { max-width: 220px; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; transition: transform 0.2s; }
+  .fig-row img:hover { transform: scale(1.03); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .fig-single img { max-width: 480px; border-radius: 4px; border: 1px solid var(--border); margin: 8px 0; }
+  .fig-caption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Search bar */
+  .search-bar { position: sticky; top: 0; background: var(--bg); padding: 12px 0; z-index: 50; }
+  .search-bar input { width: 100%; padding: 10px 16px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+
+  /* Print */
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; height: auto; position: relative; }
+    .main { margin-left: 0; padding: 16px; }
+    .fig-row img { max-width: 150px; }
+  }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; margin-right: 4px; }
+  .tag-cv { background: #d4efdf; color: #1e8449; }
+  .tag-sep { background: #fadbd8; color: #922b21; }
+  .tag-neuro { background: #d6eaf8; color: #1a5276; }
+  .tag-abx { background: #fdebd0; color: #b7950b; }
+  .tag-gs { background: #e8daef; color: #6c3483; }
+  .tag-hemo { background: #d5f5e3; color: #1e8449; }
+  .tag-cxr { background: #fae5d3; color: #af601a; }
+  .tag-trauma { background: #f5b7b1; color: #922b21; }
+  .source { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- Password Gate -->
+<div class="pw-gate" id="pwGate">
+  <div class="pw-box">
+    <h1>ICU Survival Guide</h1>
+    <p>NTUH Surgical ICU Teaching Materials</p>
+    <form onsubmit="return checkPw(event)">
+      <input type="password" id="pwInput" placeholder="Enter password" maxlength="20" autofocus>
+      <button type="submit">Unlock</button>
+    </form>
+    <div class="pw-err" id="pwErr"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var HASH = 'a95eb7fee622a5dad7a837a1141cb1f81dd2da0544a90861cec2ccc1c5358a07';
+  if (sessionStorage.getItem('icu_auth') === 'ok') {
+    document.getElementById('pwGate').classList.add('hidden');
+  }
+  window.checkPw = async function(e) {
+    e.preventDefault();
+    var pw = document.getElementById('pwInput').value;
+    var buf = new TextEncoder().encode(pw);
+    var hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    var hashHex = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    if (hashHex === HASH) {
+      sessionStorage.setItem('icu_auth', 'ok');
+      document.getElementById('pwGate').classList.add('hidden');
+    } else {
+      document.getElementById('pwInput').classList.add('shake');
+      document.getElementById('pwErr').textContent = 'Password incorrect';
+      setTimeout(function(){ document.getElementById('pwInput').classList.remove('shake'); }, 400);
+    }
+  };
+})();
+</script>
+
+<!-- ==================== SIDEBAR ==================== -->
+<nav class="sidebar">
+  <h2>ICU Survival Guide</h2>
+  <div class="nav-section">Quick Reference</div>
+  <a href="#quickref">Emergency Quick Reference</a>
+  <a href="#targets" class="sub">Vital Sign Targets</a>
+  <a href="#drugs-quick" class="sub">Drug Quick Reference</a>
+
+  <div class="nav-section">Ch1. Hemodynamics</div>
+  <a href="#hemo-static">Static Monitoring</a>
+  <a href="#hemo-dynamic">Dynamic Monitoring</a>
+  <a href="#fluid-responsive">Fluid Responsiveness</a>
+  <a href="#fluid-choice">Fluid Selection</a>
+
+  <div class="nav-section">Ch2. CV Surgery ICU</div>
+  <a href="#cv-types">Surgery Types</a>
+  <a href="#cv-postop">Post-op Care Arrival</a>
+  <a href="#cv-bleeding">Bleeding Control</a>
+  <a href="#cv-pump">Pumping Failure</a>
+  <a href="#cv-drugs">Vasoactive Drugs</a>
+  <a href="#cv-mcs">MCS: IABP & ECMO</a>
+
+  <div class="nav-section">Ch3. Sepsis</div>
+  <a href="#sepsis-def">Definition & Diagnosis</a>
+  <a href="#sepsis-resus">Resuscitation</a>
+  <a href="#sepsis-abx">Antibiotics in Sepsis</a>
+  <a href="#sepsis-ards">ARDS Management</a>
+  <a href="#sepsis-bundle">SSC Bundle Summary</a>
+  <a href="#sepsis-purify">Blood Purification</a>
+
+  <div class="nav-section">Ch4. Neurocritical Care</div>
+  <a href="#neuro-tbi">TBI Types & CT</a>
+  <a href="#neuro-icp">ICP Management</a>
+  <a href="#neuro-ttm">TTM</a>
+
+  <div class="nav-section">Ch5. Trauma</div>
+  <a href="#trauma-atls">ATLS Primary Survey</a>
+  <a href="#trauma-shock">Hemorrhagic Shock</a>
+  <a href="#trauma-acs">Abdominal Compartment</a>
+
+  <div class="nav-section">Ch6. CXR & Ventilator</div>
+  <a href="#cxr-system">Systematic CXR</a>
+  <a href="#cxr-lines">Lines & Tubes</a>
+  <a href="#cxr-ptx">Pneumothorax</a>
+  <a href="#cxr-effusion">Pleural Effusion</a>
+  <a href="#cxr-chest-tube">Chest Tube Management</a>
+  <a href="#vent-modes">Ventilator Modes</a>
+  <a href="#vent-settings">Initial Settings</a>
+  <a href="#vent-wean">Weaning & Extubation</a>
+
+  <div class="nav-section">Ch7. Antibiotics</div>
+  <a href="#abx-pathogens">Pathogens by Site</a>
+  <a href="#abx-empiric">Empiric Selection</a>
+  <a href="#abx-spectrum">Spectrum Tables</a>
+  <a href="#abx-duration">Duration</a>
+  <a href="#abx-mrsa">MRSA Drugs</a>
+  <a href="#abx-mdr">MDR GNB</a>
+  <a href="#abx-fungal">Antifungals</a>
+
+  <div class="nav-section">Ch8. PADIS & Nutrition</div>
+  <a href="#padis-pain">Pain Management</a>
+  <a href="#padis-sedation">Sedation</a>
+  <a href="#padis-delirium">Delirium</a>
+  <a href="#padis-bundle">ABCDEF Bundle</a>
+  <a href="#nutrition">ICU Nutrition</a>
+
+  <div class="nav-section">References</div>
+  <a href="#pdf-originals">Original PDFs</a>
+  <a href="#fig-index">All Slide Figures</a>
+</nav>
+
+<!-- ==================== MAIN CONTENT ==================== -->
+<div class="main">
+
+<h1 id="top">ICU Survival Guide for Residents</h1>
+<p>Based on NTUH surgical ICU teaching lectures (2025). 8 topics, 508 slides.</p>
+<p class="source">Lecturers: 王植賢 (CVS), 邱敬棠 (Sepsis/GS), 陳以幸 (NS), 孫幸筠 (Abx), 韋凌亦 (Hemo), 李昕陽 (CXR/Vent), 許立民 (Trauma)</p>
+
+<div class="card" id="pdf-originals">
+<h3>📂 Original Teaching PDFs</h3>
+<table>
+  <tr><th>#</th><th>Topic</th><th>Lecturer</th><th>Pages</th><th>PDF</th></tr>
+  <tr><td>01</td><td>心血管外科加護病房照護</td><td>王植賢</td><td>78</td><td><a href="pdf_originals/01.心血管外科加護病房照護_王植賢.pdf" target="_blank">Open PDF</a></td></tr>
+  <tr><td>02</td><td>嚴重敗血症和敗血性休克治療</td><td>邱敬棠</td><td>54</td><td><a href="pdf_originals/02.嚴重敗血症和敗血性休克治療_邱敬棠.pdf" target="_blank">Open PDF</a></td></tr>
+  <tr><td>03</td><td>神經外科加護病房照護</td><td>陳以幸</td><td>42</td><td><a href="pdf_originals/03.神經外科加護病房照護_陳以幸.pdf" target="_blank">Open PDF</a></td></tr>
+  <tr><td>04</td><td>外科加護病房抗生素使用原則</td><td>孫幸筠</td><td>101</td><td><a href="pdf_originals/04.外科加護病房抗生素使用原則_孫幸筠.pdf" target="_blank">Open PDF</a></td></tr>
+  <tr><td>05</td><td>一般外科加護病房 (PADIS/Nutrition)</td><td>邱敬棠</td><td>70</td><td><a href="pdf_originals/05.一般外科加護病房_邱敬棠.pdf" target="_blank">Open PDF</a></td></tr>
+  <tr><td>06</td><td>血液動力學監測及輸液治療</td><td>韋凌亦</td><td>49</td><td><a href="pdf_originals/06.血液動力學監測及輸液治療_韋凌亦.pdf" target="_blank">Open PDF</a></td></tr>
+  <tr><td>07</td><td>常見胸部影像判讀與呼吸器基本概念</td><td>李昕陽</td><td>76</td><td><a href="pdf_originals/07.常見胸部影像判讀與呼吸器基本概念_李昕陽.pdf" target="_blank">Open PDF</a></td></tr>
+  <tr><td>08</td><td>創傷加護病房照護</td><td>許立民</td><td>38</td><td><a href="pdf_originals/08.創傷加護病房照護_許立民.pdf" target="_blank">Open PDF</a></td></tr>
+</table>
+</div>
+
+<!-- ========================================== -->
+<!-- QUICK REFERENCE -->
+<!-- ========================================== -->
+<h2 id="quickref">Emergency Quick Reference</h2>
+
+<div class="card danger">
+<h3>SICU 守則（摘自柯語錄）</h3>
+<ol>
+  <li><strong>速戰速決</strong></li>
+  <li><strong>不對的就是不對</strong></li>
+  <li><strong>要把病人當人看</strong></li>
+</ol>
+</div>
+
+<div class="card danger">
+<h3 id="targets">Vital Sign Targets</h3>
+<table>
+  <tr><th>Scenario</th><th>MAP Target</th><th>Reference</th></tr>
+  <tr><td>Septic shock</td><td>&ge; 65 mmHg</td><td>SSC 2021</td></tr>
+  <tr><td>Hemorrhagic shock</td><td>60-70 mmHg</td><td>Filippo D'Amico 2024</td></tr>
+  <tr><td>Cardiogenic shock</td><td>65-70 mmHg</td><td></td></tr>
+  <tr><td>Intraoperative</td><td>&ge; 60-70 mmHg</td><td>MAP &lt;60-70 associated with adverse outcomes</td></tr>
+</table>
+<div class="alert alert-danger"><strong>Bleeding Control is ALWAYS the first priority</strong> in trauma.</div>
+</div>
+
+<div class="card warn">
+<h3>Condition Deteriorates? &rarr; ABCDE Again!</h3>
+<table>
+  <tr><th>Step</th><th>Key Actions</th></tr>
+  <tr><td><strong>A</strong> Airway + C-spine</td><td>Secure airway, protect cervical spine</td></tr>
+  <tr><td><strong>B</strong> Breathing</td><td>Assess breath sounds, SpO2, check for tension PTX</td></tr>
+  <tr><td><strong>C</strong> Circulation</td><td>IV access, FAST, bleeding control, fluid/blood</td></tr>
+  <tr><td><strong>D</strong> Disability</td><td>GCS, pupils, AVPU</td></tr>
+  <tr><td><strong>E</strong> Exposure</td><td>Fully expose, then cover to prevent hypothermia</td></tr>
+</table>
+<p class="source">Consciousness level = best brain perfusion sign. Think hypoxia, hypoperfusion, hypoglycemia, head trauma BEFORE alcohol/drugs.</p>
+</div>
+
+<div class="card">
+<h3 id="drugs-quick">Vasoactive Drug Quick Reference</h3>
+<table>
+  <tr><th>Drug</th><th>&alpha; (Vasoconst.)</th><th>&beta;1 (Inotropy)</th><th>&beta;2 (Vasodil.)</th><th>Key Use</th></tr>
+  <tr><td><strong>Norepinephrine</strong></td><td>++++</td><td>+++</td><td>-</td><td>1st line vasopressor (sepsis/cardiogenic)</td></tr>
+  <tr><td><strong>Epinephrine</strong></td><td>+++</td><td>++++</td><td>+</td><td>2nd line; cardiac arrest</td></tr>
+  <tr><td><strong>Dopamine</strong></td><td>++ (high)</td><td>+++ (mid)</td><td>+ (low)</td><td>Dose-dependent; renal dose debunked</td></tr>
+  <tr><td><strong>Dobutamine</strong></td><td>-</td><td>+++</td><td>++</td><td>Low CO with adequate BP</td></tr>
+  <tr><td><strong>Vasopressin</strong></td><td>V1R</td><td>-</td><td>-</td><td>2nd line in sepsis (after NE)</td></tr>
+  <tr><td><strong>Phenylephrine</strong></td><td>++++</td><td>-</td><td>-</td><td>Pure vasoconstriction</td></tr>
+  <tr><td><strong>Isoproterenol</strong></td><td>-</td><td>++++</td><td>+++</td><td>Chronotropy &gt; inotropy; bradycardia</td></tr>
+  <tr><td><strong>Milrinone</strong></td><td>-</td><td>+++ (PDE-i)</td><td>+++</td><td>Inodilator; RV failure, pulm HTN</td></tr>
+</table>
+<div class="alert alert-info">
+  <strong>Remember: Rate &rarr; Volume &rarr; Pump</strong><br>
+  Effective HR &rarr; Adequate preload &rarr; Inotropes &rarr; MCS
+</div>
+<div class="fig-row">
+  <a href="figures/01_cardiovascular/page_050.jpg" target="_blank"><img src="figures/01_cardiovascular/page_050.jpg" alt="Adrenergic drug table"></a>
+  <a href="figures/01_cardiovascular/page_055.jpg" target="_blank"><img src="figures/01_cardiovascular/page_055.jpg" alt="Non-adrenergic drug table"></a>
+</div>
+<p class="fig-caption">Adrenergic & Non-adrenergic drug receptor profiles (click to enlarge)</p>
+</div>
+
+<!-- ========================================== -->
+<!-- HEMODYNAMICS -->
+<!-- ========================================== -->
+<h2 id="hemo-static">Ch1. Hemodynamic Monitoring</h2>
+<p class="source"><span class="tag tag-hemo">Hemodynamics</span> 韋凌亦 | <span class="tag tag-sep">Sepsis</span> 邱敬棠 — <a href="pdf_originals/06.血液動力學監測及輸液治療_韋凌亦.pdf" target="_blank">📄 原始 PDF</a></p>
+
+<div class="card">
+<h3>Core Principle</h3>
+<div class="alert alert-warn"><strong>你不能單看一個指標就下決定！要見樹，也要見林！</strong><br>所有的臨床指標都可能會騙人。不能只相信一個指標，要更全面地看病人。</div>
+<p><strong>Clinical Decision Making:</strong> 訊息收集 &rarr; 測算概率 &rarr; 選擇判斷</p>
+</div>
+
+<div class="card">
+<h3>Static Monitoring</h3>
+<h4>A-line (Arterial Line)</h4>
+<ul>
+  <li>Components: SBP, DBP, MAP, Pulse Pressure</li>
+  <li>主動脈瓣膜閉合 = dicrotic notch</li>
+</ul>
+<div class="alert alert-danger"><strong>A-line 可能騙你的情況：</strong>
+<ul>
+  <li><strong>Damping</strong>: over-damping (低估) or under-damping (高估)</li>
+  <li><strong>近端血管嚴重狹窄</strong>: 假性低血壓</li>
+  <li><strong>Pressure sensor 掉地上</strong>: 假性高血壓 (需 zero correction)</li>
+</ul>
+</div>
+<div class="fig-row">
+  <a href="figures/06_hemodynamics/page_004.jpg" target="_blank"><img src="figures/06_hemodynamics/page_004.jpg" alt="A-line"></a>
+  <a href="figures/06_hemodynamics/page_006.jpg" target="_blank"><img src="figures/06_hemodynamics/page_006.jpg" alt="Waveform"></a>
+  <a href="figures/06_hemodynamics/page_007.jpg" target="_blank"><img src="figures/06_hemodynamics/page_007.jpg" alt="Damping"></a>
+</div>
+
+<h4>CVC (Central Venous Catheter)</h4>
+<ul>
+  <li>CVP 反映右心前負荷，但<strong>不等於血管內容積</strong></li>
+  <li>CVP 與 RV Volume 沒有絕對關聯 — 取決於 compliance (ΔV/ΔP)</li>
+  <li>CVP 受 PEEP 影響：PEEP ↑ &rarr; CVP ↑ (falsely elevated)</li>
+  <li>CVP 也用於評估是否 congestion</li>
+</ul>
+
+<h4>PA Catheter (Swan-Ganz)</h4>
+<ul>
+  <li>CVP &asymp; RAP &asymp; RVEDP &rarr; 估算右心 Preload</li>
+  <li>PAWP &asymp; LAP &asymp; LVEDP &rarr; 估算左心 Preload</li>
+</ul>
+<div class="alert alert-danger"><strong>PA catheter 沒漂到對的位置</strong> &rarr; CVP 讀數假性低 &rarr; 大量輸液 &rarr; 隔天 CXR 全白 (肺積水)！</div>
+<div class="fig-row">
+  <a href="figures/06_hemodynamics/page_020.jpg" target="_blank"><img src="figures/06_hemodynamics/page_020.jpg" alt="PA catheter"></a>
+  <a href="figures/06_hemodynamics/page_021.jpg" target="_blank"><img src="figures/06_hemodynamics/page_021.jpg" alt="Pressure relationships"></a>
+</div>
+</div>
+
+<div class="card" id="hemo-dynamic">
+<h3>Dynamic Monitoring</h3>
+<p>Dynamic indicators are <strong>superior to static</strong> for predicting fluid responsiveness.</p>
+<h4>Heart-Lung Interaction</h4>
+<p>正壓呼吸 &rarr; 胸內壓變化 &rarr; 前負荷變化 &rarr; 心搏量變化</p>
+<table>
+  <tr><th>Parameter</th><th>Meaning</th><th>Threshold</th></tr>
+  <tr><td><strong>SPV</strong> (Systolic Pressure Variation)</td><td>SBP variation with respiration</td><td>&lt;6: overload; &gt;12: hypovolemia</td></tr>
+  <tr><td><strong>PPV</strong> (Pulse Pressure Variation)</td><td>PP variation</td><td>&gt;12-13%: fluid responsive</td></tr>
+  <tr><td><strong>SVV</strong> (Stroke Volume Variation)</td><td>SV variation (via pulse contour)</td><td>&gt;12-13%: fluid responsive</td></tr>
+</table>
+<div class="alert alert-warn"><strong>PPV/SVV 不可靠的場合（非常多！）</strong>：<br>
+Arrhythmia, spontaneous breathing, open chest, low tidal volume, ARDS (low compliance), intra-abdominal hypertension, prone position, RV failure</div>
+<div class="fig-row">
+  <a href="figures/06_hemodynamics/page_031.jpg" target="_blank"><img src="figures/06_hemodynamics/page_031.jpg" alt="Heart-lung interaction"></a>
+  <a href="figures/06_hemodynamics/page_032.jpg" target="_blank"><img src="figures/06_hemodynamics/page_032.jpg" alt="SPV PPV SVV"></a>
+</div>
+</div>
+
+<div class="card" id="fluid-responsive">
+<h3>Fluid Responsiveness Tests</h3>
+<div class="alert alert-info">
+<strong>CVP 預測 fluid responsiveness 並不準確 — 可以丟銅板取代！</strong> (LR+ 1.4, LR- 0.74)<br>
+SSC 2021: 建議使用<strong>動態指標</strong>來引導灌水 (PLR, fluid challenge, SV, SVV, PPV, echo)
+</div>
+<table>
+  <tr><th>Test</th><th>Cutoff</th><th>LR+</th><th>LR-</th><th>Limitation</th></tr>
+  <tr><td><strong>Passive Leg Raising (PLR)</strong></td><td>CO ↑ 10%</td><td>9.4</td><td>0.16</td><td>腹(顱)內高壓、趴姿</td></tr>
+  <tr><td><strong>Tidal Volume Challenge</strong></td><td>SVV ↑ 12%</td><td>16</td><td>0.22</td><td>ARDS、低肺順應性</td></tr>
+  <tr><td><strong>Mini Fluid Challenge</strong></td><td>CO ↑ 5% (100mL/1min)</td><td>4.8</td><td>0.22</td><td>測量容錯小</td></tr>
+  <tr><td><strong>CVP</strong></td><td>8 mmHg</td><td>1.4</td><td>0.74</td><td>≈ 丟銅板</td></tr>
+</table>
+<div class="fig-row">
+  <a href="figures/02_sepsis/page_028.jpg" target="_blank"><img src="figures/02_sepsis/page_028.jpg" alt="PLR test"></a>
+  <a href="figures/02_sepsis/page_029.jpg" target="_blank"><img src="figures/02_sepsis/page_029.jpg" alt="Mini fluid challenge"></a>
+  <a href="figures/06_hemodynamics/page_036.jpg" target="_blank"><img src="figures/06_hemodynamics/page_036.jpg" alt="PLR diagram"></a>
+</div>
+</div>
+
+<div class="card" id="fluid-choice">
+<h3>Fluid Selection</h3>
+<ul>
+  <li><strong>Crystalloid</strong> 為首選（SSC 2021）</li>
+  <li>使用<strong>平衡鹽溶液</strong>（如 Lactated Ringer's），而非 Normal Saline</li>
+  <li><strong>不要用澱粉</strong>（Starch, HES）</li>
+  <li>大量輸液時考慮<strong>Albumin</strong></li>
+  <li>必須根據病人疾病進程決定 I/O 方向</li>
+</ul>
+<div class="alert alert-warn">不精準的復甦增加死亡率；正液平衡可能影響預後。入 ICU 時仍有一半病人具有 fluid responsiveness。</div>
+<div class="fig-row">
+  <a href="figures/06_hemodynamics/page_039.jpg" target="_blank"><img src="figures/06_hemodynamics/page_039.jpg" alt="Fluid types"></a>
+  <a href="figures/06_hemodynamics/page_040.jpg" target="_blank"><img src="figures/06_hemodynamics/page_040.jpg" alt="Fluid composition"></a>
+</div>
+</div>
+
+<!-- ========================================== -->
+<!-- CV SURGERY ICU -->
+<!-- ========================================== -->
+<h2 id="cv-types">Ch2. Cardiovascular Surgery ICU</h2>
+<p class="source"><span class="tag tag-cv">CVS</span> 王植賢 — <a href="pdf_originals/01.心血管外科加護病房照護_王植賢.pdf" target="_blank">📄 原始 PDF</a></p>
+
+<div class="card">
+<h3>Common CV Surgery Types</h3>
+<table>
+  <tr><th>Surgery</th><th>Key Features</th><th>Post-op Concerns</th></tr>
+  <tr><td><strong>CABG</strong></td><td>LIMA to LAD, SVG to LCx/RCA<br>Off-pump (OPCAB) vs On-pump</td><td>Myocardial stunning (less in OPCAB), bleeding, graft patency</td></tr>
+  <tr><td><strong>Ascending Aortic</strong></td><td>Deep hypothermia, circulatory arrest, brain protection</td><td>Neurologic function, bleeding, HR, BP, visceral organs, residual dissection</td></tr>
+  <tr><td><strong>Valve Surgery</strong></td><td>Repair vs replacement (mechanical vs bioprosthetic)</td><td>AV block, bleeding, AR/MR, coronary injury</td></tr>
+</table>
+
+<h4>Valve Selection</h4>
+<table>
+  <tr><th></th><th>Mechanical (Metal)</th><th>Bioprosthetic (Tissue)</th></tr>
+  <tr><td>Durability</td><td>&gt;20 years, rarely fails</td><td>~15 years (70% need re-op)</td></tr>
+  <tr><td>Anticoagulation</td><td>Lifelong warfarin</td><td>Not required</td></tr>
+  <tr><td>MRI</td><td>Most newer valves OK</td><td>OK</td></tr>
+  <tr><td>Sound</td><td>Audible click</td><td>Silent</td></tr>
+  <tr><td>Cost</td><td>NHI covered</td><td>~NT$100,000 co-pay</td></tr>
+</table>
+<div class="fig-row">
+  <a href="figures/01_cardiovascular/page_009.jpg" target="_blank"><img src="figures/01_cardiovascular/page_009.jpg" alt="CABG"></a>
+  <a href="figures/01_cardiovascular/page_013.jpg" target="_blank"><img src="figures/01_cardiovascular/page_013.jpg" alt="Aortic surgery"></a>
+  <a href="figures/01_cardiovascular/page_025.jpg" target="_blank"><img src="figures/01_cardiovascular/page_025.jpg" alt="Valve selection"></a>
+  <a href="figures/01_cardiovascular/page_027.jpg" target="_blank"><img src="figures/01_cardiovascular/page_027.jpg" alt="Valve complications"></a>
+</div>
+</div>
+
+<div class="card" id="cv-postop">
+<h3>Post-op Arrival in CVSICU</h3>
+<ol>
+  <li><strong>Monitor:</strong> EKG, SpO2, ABP, NBP, Temp</li>
+  <li><strong>Check lines:</strong> All external drainage and IV lines working</li>
+  <li><strong>Handover:</strong> What was done? What happened in OR?</li>
+  <li><strong>PE:</strong> Pupils, heart sounds, breath sounds, pulsation of 4 limbs</li>
+</ol>
+
+<h4>Early Extubation (Goal: &lt;24hr)</h4>
+<p>有什麼<strong>不能移除呼吸器</strong>的理由？</p>
+<ul>
+  <li>Full wake up from anesthesia</li>
+  <li>No neuromuscular injury</li>
+  <li>Stable hemodynamics</li>
+  <li>No need to reoperate</li>
+  <li>No pulmonary events</li>
+  <li>Consider baseline condition + weaning parameters</li>
+  <li>Dexmedetomidine (Precedex) can facilitate</li>
+</ul>
+</div>
+
+<div class="card" id="cv-bleeding">
+<h3>Mediastinal Bleeding</h3>
+<h4>Causes</h4>
+<ul>
+  <li><strong>Surgical:</strong> Suture lines, rupture/tear of heart or vessels</li>
+  <li><strong>Coagulopathy:</strong> Hypothermia, heparin, mechanical blood destruction, liver/renal dysfunction, consumption coagulopathy</li>
+</ul>
+<h4>Management</h4>
+<div class="alert alert-danger"><strong>Tamponade &rarr; Reopen immediately!</strong><br>
+Signs: CVP↑, BP↓, CO↓, SvO2↓</div>
+<ul>
+  <li>Component transfusion: pRBC, FFP, PLT, Cryo</li>
+  <li>Tranexamic acid</li>
+  <li>NovoSeven (rFactor VII)</li>
+  <li>Beriplex (PCC: Protein C, Factor II, VII, IX, X, Protein S)</li>
+</ul>
+
+<h4>Hemorrhagic Shock Classification (70kg patient)</h4>
+<table>
+  <tr><th></th><th>Class I</th><th>Class II</th><th>Class III</th><th>Class IV</th></tr>
+  <tr><td>Blood loss</td><td>&lt;750 mL (&lt;15%)</td><td>750-1500 (15-30%)</td><td>1500-2000 (30-40%)</td><td>&gt;2000 (&gt;40%)</td></tr>
+  <tr><td>HR</td><td>&lt;100</td><td>&gt;100</td><td>&gt;120</td><td>&gt;140</td></tr>
+  <tr><td>BP</td><td>Normal</td><td>Normal</td><td>Decreased</td><td>Decreased</td></tr>
+  <tr><td>RR</td><td>14-20</td><td>20-30</td><td>30-40</td><td>&gt;35</td></tr>
+  <tr><td>Urine (mL/h)</td><td>&gt;30</td><td>20-30</td><td>5-15</td><td>Negligible</td></tr>
+  <tr><td>Mental status</td><td>Slightly anxious</td><td>Mild anxiety</td><td>Anxious, confused</td><td>Confused, drowsy</td></tr>
+  <tr><td>Fluid</td><td>Crystalloid</td><td>Crystalloid</td><td>Crystalloid + blood</td><td>Crystalloid + blood</td></tr>
+</table>
+</div>
+
+<div class="card" id="cv-pump">
+<h3>Pumping Failure</h3>
+<p><strong>Cardiac Index &lt; 2 L/min/m²</strong></p>
+<div class="alert alert-info"><strong>Always remember: Rate &rarr; Volume &rarr; Pump</strong><br>
+Effective HR &rarr; Adequate preload &rarr; Inotropes &rarr; MCS</div>
+<h4>Causes</h4>
+<ul>
+  <li>Myocardial stunning (temporary, post-CPB)</li>
+  <li>Myocardial mal-protection, perioperative MI (CK-MB &gt;5x or &gt;100)</li>
+  <li>Cardiomyopathy</li>
+</ul>
+<h4>Myocardial Stunning after Cardiac Surgery</h4>
+<ul>
+  <li>Systolic dysfunction &rarr; Inotropes, MCS</li>
+  <li>Diastolic dysfunction &rarr; <strong>Avoid fluid overload!</strong> Elevated LVEDP &rarr; pulmonary edema</li>
+</ul>
+</div>
+
+<div class="card" id="cv-drugs">
+<h3>Non-Adrenergic CV Drugs</h3>
+<table>
+  <tr><th>Drug</th><th>Mechanism</th><th>Key Effects</th></tr>
+  <tr><td><strong>Milrinone</strong></td><td>PDE inhibitor &rarr; ↑cAMP, ↑Ca²⁺</td><td>Inodilator: ↑contractility + balanced vasodilation</td></tr>
+  <tr><td><strong>PGE1</strong></td><td>Prostaglandin</td><td>Peripheral + pulmonary vasodilation, ↓platelet aggregation</td></tr>
+  <tr><td><strong>Nitroprusside</strong></td><td>NO donor (IV)</td><td>Potent arterial + venous dilation, fast onset</td></tr>
+  <tr><td><strong>Nitroglycerin</strong></td><td>NO donor (SL/IV)</td><td>Venous &gt; arterial dilation, ↓preload</td></tr>
+  <tr><td><strong>Inhaled NO</strong></td><td>Direct pulmonary NO</td><td>Selective pulmonary vasodilation, minimal systemic effect</td></tr>
+</table>
+</div>
+
+<div class="card" id="cv-mcs">
+<h3>Mechanical Circulatory Support (MCS)</h3>
+
+<h4>IABP (Intra-Aortic Balloon Pump)</h4>
+<ul>
+  <li>經股動脈插入至降主動脈</li>
+  <li><strong>心舒時打氣</strong> &rarr; 提供冠狀動脈血流 (↑coronary perfusion pressure)</li>
+  <li><strong>心縮時消氣</strong> &rarr; 減少後負荷 (afterload)</li>
+  <li>Effects: ↓HR, ↓LVEDP, ↓LAP, ↓afterload, ↓RAP, ↓PAP, ↓MVO2 by 20-30%</li>
+</ul>
+<div class="alert alert-warn">Ineffective in cardiac arrest or severe LV dysfunction</div>
+<div class="fig-row">
+  <a href="figures/01_cardiovascular/page_057.jpg" target="_blank"><img src="figures/01_cardiovascular/page_057.jpg" alt="IABP"></a>
+  <a href="figures/01_cardiovascular/page_059.jpg" target="_blank"><img src="figures/01_cardiovascular/page_059.jpg" alt="IABP inflate"></a>
+  <a href="figures/01_cardiovascular/page_060.jpg" target="_blank"><img src="figures/01_cardiovascular/page_060.jpg" alt="IABP deflate"></a>
+</div>
+
+<h4>ECMO</h4>
+<p>簡化後的體外循環心肺機 = 幫浦(心) + 氧合器(肺)</p>
+<table>
+  <tr><th></th><th>VA-ECMO</th><th>VV-ECMO</th></tr>
+  <tr><td>Circuit</td><td>靜脈出 &rarr; 動脈入</td><td>靜脈出 &rarr; 靜脈入</td></tr>
+  <tr><td>Heart support</td><td>Yes (部分心輸出)</td><td>No</td></tr>
+  <tr><td>Lung support</td><td>Yes</td><td>Yes (更多氣體交換)</td></tr>
+  <tr><td>Indication</td><td>Heart ± lung failure</td><td>Lung failure only (heart OK)</td></tr>
+  <tr><td>Complications</td><td>動脈阻塞相關</td><td>概念類似 CVVH</td></tr>
+</table>
+<ul>
+  <li>ECMO output: 2-3 L/min (of total 5 L/min CO)</li>
+  <li>Duration: days to weeks</li>
+  <li>不需使用太多抗凝血劑</li>
+</ul>
+<div class="fig-row">
+  <a href="figures/01_cardiovascular/page_065.jpg" target="_blank"><img src="figures/01_cardiovascular/page_065.jpg" alt="ECMO circuit"></a>
+  <a href="figures/01_cardiovascular/page_071.jpg" target="_blank"><img src="figures/01_cardiovascular/page_071.jpg" alt="VA-ECMO"></a>
+  <a href="figures/01_cardiovascular/page_075.jpg" target="_blank"><img src="figures/01_cardiovascular/page_075.jpg" alt="VV-ECMO"></a>
+</div>
+
+<h4>Other MCS</h4>
+<ul>
+  <li>Implanted VADs (ventricular assist devices)</li>
+  <li>Percutaneous VADs: Impella, TandemHeart</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Post-op Additional Considerations</h3>
+<h4>Urine Output</h4>
+<ul>
+  <li>Copious immediately on ICU arrival (hemodilution during CPB)</li>
+  <li>Monitor electrolytes: K, Mg</li>
+  <li>Post-op AKI: decreased U/O 8-12 hrs after operation</li>
+  <li>Pre-op CKD: consider CRRT, HD, SLED</li>
+</ul>
+<h4>Hypothermia Prevention</h4>
+<ul>
+  <li>Causes: inadequate rewarming from CPB, prolonged open sternum, massive transfusion</li>
+  <li>Consequences: arrhythmia, coagulopathy, ↑SVR</li>
+  <li>Treatment: 溫毯、烤燈、溫血輸液</li>
+</ul>
+<h4>Arrhythmia</h4>
+<ul>
+  <li>Check thyroid function!</li>
+  <li>Brady: Beta agonist, pacing (epicardial leads, TPM, TCP)</li>
+  <li>Tachy: Cardioversion if unstable; drugs (beta-blockers, amiodarone, lidocaine, digoxin, CCB)</li>
+</ul>
+</div>
+
+<!-- ========================================== -->
+<!-- SEPSIS -->
+<!-- ========================================== -->
+<h2 id="sepsis-def">Ch3. Sepsis & Septic Shock</h2>
+<p class="source"><span class="tag tag-sep">Sepsis</span> 邱敬棠 — <a href="pdf_originals/02.嚴重敗血症和敗血性休克治療_邱敬棠.pdf" target="_blank">📄 原始 PDF</a></p>
+
+<div class="card danger">
+<h3>Sepsis 3.0 Definition (2016)</h3>
+<div class="alert alert-danger"><strong>丟掉 SIRS！沒有 severe sepsis，只要 sepsis 就是 severe</strong></div>
+<table>
+  <tr><th>Diagnosis</th><th>Criteria</th></tr>
+  <tr><td><strong>Sepsis</strong></td><td>Infection + SOFA score ↑ &ge; 2</td></tr>
+  <tr><td><strong>Septic Shock</strong></td><td>Adequate fluid resuscitation + still need vasopressor for MAP &ge; 65<br><strong>AND</strong> Lactate &gt; 2 mmol/L</td></tr>
+</table>
+<div class="alert alert-warn">相較 SIRS/NEWS/MEWS，<strong>不建議用 qSOFA 篩</strong> (SSC 2021)</div>
+<div class="fig-row">
+  <a href="figures/02_sepsis/page_004.jpg" target="_blank"><img src="figures/02_sepsis/page_004.jpg" alt="SOFA score"></a>
+  <a href="figures/02_sepsis/page_005.jpg" target="_blank"><img src="figures/02_sepsis/page_005.jpg" alt="Sepsis criteria"></a>
+</div>
+</div>
+
+<div class="card" id="sepsis-resus">
+<h3>Resuscitation</h3>
+<h4>Fluid</h4>
+<ul>
+  <li>Initial: 30 mL/kg crystalloid in first 3 hrs (已降為<strong>弱推薦</strong>，低證據品質)</li>
+  <li>Use <strong>balanced crystalloid</strong> (NOT normal saline)</li>
+  <li>No starch (HES)</li>
+  <li>Consider albumin for large volumes</li>
+</ul>
+<h4>Vasopressors</h4>
+<ul>
+  <li><strong>1st line: Norepinephrine</strong> (target MAP 65)</li>
+  <li><strong>別為了 CVC 而延遲給予</strong> — 周邊升壓藥莫延遲</li>
+  <li>2nd line: Vasopressin</li>
+  <li>心不全考慮加 Dobutamine 或切換 Epinephrine</li>
+  <li>心因性休克第一線依然是「升壓」(NE)</li>
+</ul>
+<h4>Perfusion Assessment</h4>
+<ul>
+  <li>氧不夠用的蛛絲馬跡：lactate, ScvO2, mottling, CRT</li>
+  <li>微血管再填充 (CRT): 輔助評估灌流</li>
+</ul>
+<div class="fig-row">
+  <a href="figures/02_sepsis/page_009.jpg" target="_blank"><img src="figures/02_sepsis/page_009.jpg" alt="Signs of hypoperfusion"></a>
+  <a href="figures/02_sepsis/page_010.jpg" target="_blank"><img src="figures/02_sepsis/page_010.jpg" alt="CRT"></a>
+  <a href="figures/02_sepsis/page_013.jpg" target="_blank"><img src="figures/02_sepsis/page_013.jpg" alt="CV drugs"></a>
+</div>
+</div>
+
+<div class="card" id="sepsis-abx">
+<h3>Antibiotics in Sepsis</h3>
+<ul>
+  <li><strong>無休克時抗生素不拘泥 1 小時</strong>（但仍盡快）</li>
+  <li>Procalcitonin 拿來<strong>停</strong>，而非啟動</li>
+  <li>MRSA 覆蓋<strong>非必要</strong></li>
+  <li>MDR 高風險可雙重覆蓋 GNB</li>
+  <li><strong>Beta-lactams 推薦延長輸注</strong>（cefepime, carbapenem, pip/tazo）</li>
+  <li>可能需經驗性抗真菌</li>
+</ul>
+<div class="alert alert-success"><strong>源頭控制優先！</strong> Source control before everything else.</div>
+</div>
+
+<div class="card" id="sepsis-ards">
+<h3>ARDS Management</h3>
+<ul>
+  <li>Tidal volume <strong>6 mL/kg</strong>（理想體重），Plateau pressure <strong>&le; 30 cmH₂O</strong></li>
+  <li>P/F &lt; 200: 俯臥姿 (prone) 每天 <strong>&gt;12 hrs</strong></li>
+  <li>P/F &lt; 100: 考慮 <strong>VV-ECMO</strong></li>
+  <li>間歇推注 NMBD（非 continuous infusion）</li>
+  <li>高流量鼻導管 (HFNC) 避免插管；正壓面罩 (BiPAP) 益處未明</li>
+</ul>
+</div>
+
+<div class="card" id="sepsis-bundle">
+<h3>SSC 2021 Bundle Summary</h3>
+<table>
+  <tr><th style="color:#27ae60">Do's ✓</th><th style="color:#c0392b">Don'ts ✗</th></tr>
+  <tr><td>Beta-lactams 延長輸注</td><td>只用 qSOFA 篩檢敗血症</td></tr>
+  <tr><td>周邊昇壓藥莫延遲</td><td>Polymyxin B 血液淨化</td></tr>
+  <tr><td>HFNC 比 BiPAP 好</td><td>注射維生素 C</td></tr>
+  <tr><td>中重 ARDS 趴 12 小時以上</td><td>碳酸氫鈉治療血壓</td></tr>
+  <tr><td>昇壓藥拿不掉給類固醇</td><td></td></tr>
+  <tr><td>LMWH 預防靜脈血栓</td><td></td></tr>
+  <tr><td>早期給予腸道營養</td><td></td></tr>
+  <tr><td>血糖 &ge; 180 mg/dL 啟動治療</td><td></td></tr>
+  <tr><td>AKI 酸中毒給 NaHCO₃</td><td></td></tr>
+  <tr><td>72 小時內開始腸道營養</td><td></td></tr>
+</table>
+<div class="alert alert-info"><strong>最後提醒：</strong>源頭控制（抗生素、引流）→ 維持器官供氧 → 免疫調控（類固醇、血液淨化）</div>
+</div>
+
+<div class="card" id="sepsis-purify">
+<h3>Blood Purification</h3>
+<p>Sepsis pathophysiology: Bacteria &rarr; PAMPs/DAMPs &rarr; Cytokines &rarr; Cytokine Storm &rarr; 免疫癱瘓 &rarr; 院內感染、死亡</p>
+<h4>oXiris Hemofilter (NTUH GSICU protocol)</h4>
+<ul>
+  <li>AN69-based membrane: absorb cytokines during RRT</li>
+  <li>PEI coating: absorb endotoxin</li>
+  <li>Pre-grafted with heparin</li>
+</ul>
+<h4>NTUH Criteria</h4>
+<ul>
+  <li>Infection source identified and controlled</li>
+  <li>Lactate &gt;2 mmol/L</li>
+  <li>NE &ge; 0.1 mcg/kg/min for 3+ hrs</li>
+  <li>AKI (KDIGO criteria)</li>
+  <li><strong>Optimally apply within 24 hrs after shock</strong></li>
+</ul>
+<div class="fig-row">
+  <a href="figures/02_sepsis/page_045.jpg" target="_blank"><img src="figures/02_sepsis/page_045.jpg" alt="Sepsis pathophysiology"></a>
+  <a href="figures/02_sepsis/page_050.jpg" target="_blank"><img src="figures/02_sepsis/page_050.jpg" alt="oXiris"></a>
+  <a href="figures/02_sepsis/page_047.jpg" target="_blank"><img src="figures/02_sepsis/page_047.jpg" alt="Blood purification modalities"></a>
+</div>
+</div>
+
+<!-- ========================================== -->
+<!-- NEUROCRITICAL CARE -->
+<!-- ========================================== -->
+<h2 id="neuro-tbi">Ch4. Neurocritical Care</h2>
+<p class="source"><span class="tag tag-neuro">Neuro</span> 陳以幸 — <a href="pdf_originals/03.神經外科加護病房照護_陳以幸.pdf" target="_blank">📄 原始 PDF</a></p>
+
+<div class="card">
+<h3>Traumatic Brain Injury Types</h3>
+<table>
+  <tr><th>Type</th><th>Etiology</th><th>CT Feature</th><th>Treatment</th><th>Prognosis</th></tr>
+  <tr><td><strong>Epidural Hemorrhage (EDH)</strong></td><td>Skull fracture + middle meningeal artery laceration</td><td>Biconvex (lens-shaped)</td><td><strong>Emergent craniotomy</strong><br>True neurosurgical emergency</td><td>100% good outcome with prompt care; any mortality = system failure</td></tr>
+  <tr><td><strong>Acute Subdural (aSDH)</strong></td><td>Bridging vein tear, underlying brain injury</td><td>Crescent, hyperintense</td><td>Craniotomy if symptomatic or &gt;1cm</td><td>Worse (associated brain injury)</td></tr>
+  <tr><td><strong>Chronic Subdural (cSDH)</strong></td><td>Elderly, anticoagulants, minor trauma weeks ago</td><td>Crescent, isointense/hypointense</td><td>Burr holes</td><td>Generally good</td></tr>
+  <tr><td><strong>Traumatic SAH</strong></td><td>Impact injury</td><td>Blood in subarachnoid space/sulci</td><td>Monitoring, +/- seizure prophylaxis</td><td>Variable</td></tr>
+  <tr><td><strong>Contusion</strong></td><td>Parenchymal damage from bony ridges at skull base</td><td>Hemorrhagic lesion + edema</td><td>Repeat CT 4-6 hrs ("blossoming")<br>Surgery if mass effect</td><td>Worse; edema-related</td></tr>
+  <tr><td><strong>Diffuse Axonal Injury (DAI)</strong></td><td>Deceleration/rotation (MVA)</td><td>Punctate hemorrhages at grey-white junction (MRI better)</td><td>Supportive, ICP management</td><td>Poor; 35% of TBI deaths; most common cause of coma</td></tr>
+</table>
+<div class="alert alert-warn"><strong>Lucent interval</strong> (先清醒後惡化) = classic EDH presentation &rarr; high suspicion for early imaging!</div>
+<div class="fig-row">
+  <a href="figures/03_neurosurgery/page_003.jpg" target="_blank"><img src="figures/03_neurosurgery/page_003.jpg" alt="EDH CT"></a>
+  <a href="figures/03_neurosurgery/page_008.jpg" target="_blank"><img src="figures/03_neurosurgery/page_008.jpg" alt="EDH vs SDH anatomy"></a>
+  <a href="figures/03_neurosurgery/page_011.jpg" target="_blank"><img src="figures/03_neurosurgery/page_011.jpg" alt="Chronic SDH"></a>
+  <a href="figures/03_neurosurgery/page_014.jpg" target="_blank"><img src="figures/03_neurosurgery/page_014.jpg" alt="Contusion case"></a>
+</div>
+
+<h4>Delayed Cerebral Ischemia (DCI) after SAH</h4>
+<ul>
+  <li>30% of aneurysmal SAH patients develop DCI</li>
+  <li>Symptoms: hemiparesis, aphasia, apraxia, hemianopia, GCS drop &ge;2</li>
+  <li><strong>DCI (not vasospasm)</strong> is the independent determinant of morbidity/mortality</li>
+  <li>Treatment: Intra-arterial nimodipine or milrinone, balloon angioplasty, intra-carotid vasodilators</li>
+</ul>
+</div>
+
+<div class="card danger" id="neuro-icp">
+<h3>ICP Management</h3>
+<table>
+  <tr><th>Intervention</th><th>Details</th><th>Cautions</th></tr>
+  <tr><td><strong>1. Positioning</strong></td><td>Head of bed 30°; head/neck straight alignment</td><td>Prevent jugular vein compression (tape, trach ties, C-collar); minimize ET suction</td></tr>
+  <tr><td><strong>2. Hyperventilation</strong></td><td>Target CO₂ 30-35 mmHg; &lt;24 hrs only</td><td><strong>Never drop CO₂ below 30</strong> (ischemia risk); only as bridge to next intervention</td></tr>
+  <tr><td><strong>3. Hypertonic Therapy</strong></td><td>Mannitol or Hypertonic Saline</td><td><strong>Never use 1/2NS or D5W</strong> (causes brain swelling → death!); avoid dextrose (↑glutamate)</td></tr>
+  <tr><td><strong>4. CSF Drainage</strong></td><td>EVD (External Ventriculostomy)</td><td>Monitors ICP + drains CSF</td></tr>
+  <tr><td><strong>5. Decrease Metabolism</strong></td><td>Sedation (propofol/precedex); paralytics; barbiturate coma</td><td>Control seizures, fever, restlessness, pain; normothermia</td></tr>
+  <tr><td><strong>6. Surgical Decompression</strong></td><td>Decompressive craniectomy</td><td>↓death but ↑severe disability/vegetative state; multidisciplinary decision</td></tr>
+  <tr><td><strong>7. TTM</strong></td><td>Targeted Temperature Management</td><td>Controversial in TBI; more evidence needed</td></tr>
+</table>
+<div class="alert alert-danger"><strong>Steroids NOT useful for ICP</strong> (except tumor swelling)</div>
+<div class="fig-row">
+  <a href="figures/03_neurosurgery/page_018.jpg" target="_blank"><img src="figures/03_neurosurgery/page_018.jpg" alt="ICP management overview"></a>
+  <a href="figures/03_neurosurgery/page_019.jpg" target="_blank"><img src="figures/03_neurosurgery/page_019.jpg" alt="Positioning"></a>
+  <a href="figures/03_neurosurgery/page_022.jpg" target="_blank"><img src="figures/03_neurosurgery/page_022.jpg" alt="EVD"></a>
+</div>
+</div>
+
+<div class="card" id="neuro-ttm">
+<h3>TTM & Fever in Neuro ICU</h3>
+<ul>
+  <li>47% of NICU patients develop fever (&gt;38°C)</li>
+  <li>Brain temperature = core temperature + ~1°C (average 38.9°C brain vs 37.8°C rectal in first 5 days post-TBI)</li>
+  <li>Human brain uses 20-25% of whole body energy budget</li>
+  <li>Brain temperature regulation: CBF (&gt;90ml/100g/min in cortex), CSF circulation, meningeal vascular network</li>
+  <li>EEG monitoring: c-EEG for refractory status epilepticus; most abnormalities captured in 2h recording</li>
+</ul>
+<div class="fig-row">
+  <a href="figures/03_neurosurgery/page_024.jpg" target="_blank"><img src="figures/03_neurosurgery/page_024.jpg" alt="TTM"></a>
+  <a href="figures/03_neurosurgery/page_037.jpg" target="_blank"><img src="figures/03_neurosurgery/page_037.jpg" alt="EEG monitoring"></a>
+</div>
+</div>
+
+<!-- ========================================== -->
+<!-- TRAUMA -->
+<!-- ========================================== -->
+<h2 id="trauma-atls">Ch5. Trauma ICU</h2>
+<p class="source"><span class="tag tag-trauma">Trauma</span> 許立民 — <a href="pdf_originals/08.創傷加護病房照護_許立民.pdf" target="_blank">📄 原始 PDF</a></p>
+
+<div class="card">
+<h3>ATLS Primary Survey</h3>
+<table>
+  <tr><th>Step</th><th>Key Actions</th></tr>
+  <tr><td><strong>A</strong> Airway + C-spine</td><td>Secure airway with cervical spine protection</td></tr>
+  <tr><td><strong>B</strong> Breathing</td><td>Assess ventilation, bilateral breath sounds, SpO2</td></tr>
+  <tr><td><strong>C</strong> Circulation</td><td>FAST, hemorrhage control, IV access, fluid/blood resuscitation</td></tr>
+  <tr><td><strong>D</strong> Disability</td><td>GCS (AVPU), pupils — think hypoxia/hypoperfusion/hypoglycemia/head trauma BEFORE alcohol</td></tr>
+  <tr><td><strong>E</strong> Exposure</td><td>Remove ALL clothing; then cover to prevent hypothermia; log-roll</td></tr>
+</table>
+<h4>Severe Trauma Criteria</h4>
+<ul>
+  <li>RR &lt;10 or &gt;29 /min</li>
+  <li>SBP &lt; 90 mmHg</li>
+  <li>Falls &gt;6m or &gt;2 floors</li>
+  <li>Ejection from vehicle / death in same vehicle</li>
+  <li>Pedestrian hit &gt;40 km/hr</li>
+  <li>Penetrating injury (head/neck/trunk/proximal extremities)</li>
+  <li>Suspected pelvic fracture</li>
+  <li>GCS &le; 12</li>
+</ul>
+
+<h4>Musculoskeletal: 3S's</h4>
+<ol>
+  <li><strong>Stop bleeding</strong></li>
+  <li><strong>Splint the extremities</strong> (prevent further blood loss, maintain perfusion, relieve pain)</li>
+  <li><strong>Stabilize the pelvis</strong> (pelvic binder)</li>
+</ol>
+<div class="fig-row">
+  <a href="figures/08_trauma/page_007.jpg" target="_blank"><img src="figures/08_trauma/page_007.jpg" alt="Trauma flow"></a>
+  <a href="figures/08_trauma/page_010.jpg" target="_blank"><img src="figures/08_trauma/page_010.jpg" alt="FAST exam"></a>
+  <a href="figures/08_trauma/page_011.jpg" target="_blank"><img src="figures/08_trauma/page_011.jpg" alt="FAST zones"></a>
+</div>
+</div>
+
+<div class="card danger" id="trauma-shock">
+<h3>Hemorrhagic Shock & Massive Transfusion</h3>
+<div class="alert alert-danger"><strong>速度要快！溫度要夠！</strong></div>
+<ul>
+  <li>Lactate and base excess approaching normal = adequate resuscitation, ongoing bleeding unlikely</li>
+  <li>Crystalloid ↑ hydrostatic pressure → edema; <strong>Plasma restores EGL + repairs endothelium → limits edema</strong></li>
+  <li>Coagulopathy + uncontrolled massive bleeding = lethal triad with hypothermia and acidosis</li>
+</ul>
+
+<h4>Surgical Indications for Hemothorax</h4>
+<ul>
+  <li>&ge; 1500 cc at initial drainage</li>
+  <li>&ge; 200 cc/hr for 2-4 hrs</li>
+  <li>Penetrating anterior wounds medial to nipple line / posterior medial to scapula</li>
+</ul>
+<div class="alert alert-info"><strong>Damage Control Surgery:</strong> 當病人出現 lethal triad (hypothermia + acidosis + coagulopathy) 時，先控制出血和污染，暫時關腹，等穩定後再做 definitive repair。</div>
+<div class="alert alert-danger"><strong>NEVER send patients to CT room under unstable vital signs!</strong></div>
+<div class="fig-row">
+  <a href="figures/08_trauma/page_022.jpg" target="_blank"><img src="figures/08_trauma/page_022.jpg" alt="Lethal triad"></a>
+  <a href="figures/08_trauma/page_028.jpg" target="_blank"><img src="figures/08_trauma/page_028.jpg" alt="Crystalloid vs plasma"></a>
+  <a href="figures/08_trauma/page_025.jpg" target="_blank"><img src="figures/08_trauma/page_025.jpg" alt="Massive transfusion"></a>
+</div>
+</div>
+
+<div class="card warn" id="trauma-acs">
+<h3>Abdominal Compartment Syndrome (ACS)</h3>
+<table>
+  <tr><th>IAP (mmHg)</th><th>Grade</th><th>Management</th></tr>
+  <tr><td>0-5</td><td>Normal</td><td>-</td></tr>
+  <tr><td>6-11</td><td>Common in ICU</td><td>Observe</td></tr>
+  <tr><td>12-15</td><td>Grade I (IAH)</td><td>Monitor, observe Q4-8h</td></tr>
+  <tr><td>16-20</td><td>Grade II</td><td>Non-surgical decompression; strict monitoring Q4-8h</td></tr>
+  <tr><td>21-25</td><td>Grade III</td><td>High risk ACS; surgical decompression if organ dysfunction Q4h</td></tr>
+  <tr><td>&gt;25</td><td>Grade IV</td><td><strong>ACS: Immediate surgical decompression</strong></td></tr>
+</table>
+
+<h4>ACS = IAP &gt;20 mmHg + New Organ Dysfunction</h4>
+<table>
+  <tr><th>Organ</th><th>Effect</th></tr>
+  <tr><td>腸道</td><td>腸粘膜血流↓ → sepsis risk↑</td></tr>
+  <tr><td>腎臟</td><td>少尿是第一個臨床表徵 (&lt;0.5 mL/kg/h); 可致腎衰竭</td></tr>
+  <tr><td>呼吸</td><td>胸部順應性↓, 氣體交換↓, PEEP↑需求</td></tr>
+  <tr><td>心血管</td><td>Preload↓, CO↓, SVR↑; CVP/PCWP 假性增高</td></tr>
+  <tr><td>中樞神經</td><td>顱內壓↑, CPP↓</td></tr>
+</table>
+
+<h4>IAP Management (Non-surgical)</h4>
+<ul>
+  <li>改善腹壁順應性: 鎮靜、肌鬆劑、避免頭高&gt;30°</li>
+  <li>腸腔減壓: NG tube, rectal tube, enema, prokinetics</li>
+  <li>腹腔引流 (paracentesis)</li>
+  <li>矯正過量體液: 利尿劑, 高張/膠體輸液, 透析</li>
+  <li>避免過度輸液</li>
+</ul>
+<div class="fig-row">
+  <a href="figures/08_trauma/page_032.jpg" target="_blank"><img src="figures/08_trauma/page_032.jpg" alt="ACS multi-organ effects"></a>
+  <a href="figures/08_trauma/page_035.jpg" target="_blank"><img src="figures/08_trauma/page_035.jpg" alt="IAH vicious cycle"></a>
+  <a href="figures/08_trauma/page_033.jpg" target="_blank"><img src="figures/08_trauma/page_033.jpg" alt="ACS risk factors"></a>
+</div>
+</div>
+
+<!-- ========================================== -->
+<!-- CXR & VENTILATOR -->
+<!-- ========================================== -->
+<h2 id="cxr-system">Ch6. CXR & Ventilator</h2>
+<p class="source"><span class="tag tag-cxr">CXR/Vent</span> 李昕陽 — <a href="pdf_originals/07.常見胸部影像判讀與呼吸器基本概念_李昕陽.pdf" target="_blank">📄 原始 PDF</a></p>
+
+<div class="card">
+<h3>Systematic CXR Interpretation</h3>
+<table>
+  <tr><th>Step</th><th>Full Name</th><th>Look For</th></tr>
+  <tr><td><strong>Quality</strong></td><td>判斷品質</td><td>Rotation, penetration, inspiration</td></tr>
+  <tr><td><strong>A</strong></td><td>Airway</td><td>Trachea, bronchi, mediastinum, hilum</td></tr>
+  <tr><td><strong>B</strong></td><td>Bones</td><td>Ribs, clavicle, spine fractures</td></tr>
+  <tr><td><strong>C</strong></td><td>Circulation</td><td>Heart size, borders, shape (CTR &lt;0.5)</td></tr>
+  <tr><td><strong>D</strong></td><td>Diaphragm</td><td>Height, sub-diaphragmatic air, costophrenic angles</td></tr>
+  <tr><td><strong>E</strong></td><td>Everything else</td><td>Soft tissue</td></tr>
+  <tr><td><strong>F</strong></td><td>Fields (Lung)</td><td>Bilateral lung fields, pleura</td></tr>
+</table>
+<div class="fig-row">
+  <a href="figures/07_chest_xray_vent/page_003.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_003.jpg" alt="CXR landmarks A+B"></a>
+  <a href="figures/07_chest_xray_vent/page_005.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_005.jpg" alt="Cardiac shadows"></a>
+  <a href="figures/07_chest_xray_vent/page_006.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_006.jpg" alt="Heart chambers"></a>
+</div>
+</div>
+
+<div class="card" id="cxr-lines">
+<h3>Lines & Tubes on CXR</h3>
+<table>
+  <tr><th>Device</th><th>Ideal Position</th><th>Common Pitfalls</th></tr>
+  <tr><td><strong>ETT</strong></td><td>5 cm above carina (2-4th posterior rib space above carina, T4-T5)</td><td>Too deep (right mainstem) or too shallow</td></tr>
+  <tr><td><strong>Tracheostomy</strong></td><td>5-7 cm above carina; midway between stoma and carina</td><td>Less prone to migration</td></tr>
+  <tr><td><strong>Chest tube</strong></td><td>Side holes within pleural cavity (look for interrupted line)</td><td>In lung fissure → inadequate drainage; anterior vs posterior course</td></tr>
+  <tr><td><strong>CVC</strong></td><td>Junction of SVC and right atrium</td><td>Azygos vein; subclavian artery; crossing transverse process = wrong course</td></tr>
+</table>
+<div class="alert alert-warn">CVC complications: check for pneumothorax, hemothorax after insertion</div>
+<div class="fig-row">
+  <a href="figures/07_chest_xray_vent/page_008.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_008.jpg" alt="ETT position"></a>
+  <a href="figures/07_chest_xray_vent/page_010.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_010.jpg" alt="ETT too deep"></a>
+  <a href="figures/07_chest_xray_vent/page_018.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_018.jpg" alt="CVC position"></a>
+  <a href="figures/07_chest_xray_vent/page_021.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_021.jpg" alt="CVC in azygos"></a>
+</div>
+</div>
+
+<div class="card" id="cxr-ptx">
+<h3>Pneumothorax / Pneumomediastinum / Pneumopericardium</h3>
+<table>
+  <tr><th>Condition</th><th>CXR Signs</th><th>Causes</th></tr>
+  <tr><td><strong>Pneumothorax</strong></td><td>Visceral pleural line; deep sulcus sign (supine)</td><td>Post-CT surgery, iatrogenic (vent, CVC), COPD, ARDS, tension PTX</td></tr>
+  <tr><td><strong>Pneumomediastinum</strong></td><td>V-sign of Naclerio; lucencies around aorta/SVC/IVC/esophagus; usually extends into neck</td><td>Post-CT surgery, major airway/esophageal trauma</td></tr>
+  <tr><td><strong>Pneumopericardium</strong></td><td>Continuous diaphragm sign; less likely to extend into neck</td><td>Post-CT surgery, after PTX</td></tr>
+</table>
+<div class="fig-row">
+  <a href="figures/07_chest_xray_vent/page_026.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_026.jpg" alt="Pneumothorax"></a>
+  <a href="figures/07_chest_xray_vent/page_027.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_027.jpg" alt="Deep sulcus sign"></a>
+  <a href="figures/07_chest_xray_vent/page_028.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_028.jpg" alt="Pneumomediastinum"></a>
+  <a href="figures/07_chest_xray_vent/page_029.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_029.jpg" alt="Pneumopericardium"></a>
+</div>
+</div>
+
+<div class="card" id="cxr-effusion">
+<h3>Pleural Effusion</h3>
+<ul>
+  <li>Etiologies: HF, fluid overload, hypoproteinemia, infection, PE, surgery, malignancy, trauma, ascites</li>
+  <li>Nature: blood, chyme, pus, transudate, exudate</li>
+  <li>CXR: homogenous density ↑ toward base; veil-like density over bronchovascular markings</li>
+  <li><strong>Sub-pulmonic effusion:</strong> raised diaphragm with lateral displacement; confirm by echo/CT</li>
+  <li><strong>Loculated effusion:</strong> may mimic a tumor</li>
+  <li><strong>Hemothorax:</strong> blizzard-like echogenicity on ultrasound</li>
+</ul>
+<div class="fig-row">
+  <a href="figures/07_chest_xray_vent/page_031.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_031.jpg" alt="Pleural effusion"></a>
+  <a href="figures/07_chest_xray_vent/page_032.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_032.jpg" alt="Loculated effusion"></a>
+  <a href="figures/07_chest_xray_vent/page_033.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_033.jpg" alt="Sub-pulmonic effusion"></a>
+  <a href="figures/07_chest_xray_vent/page_034.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_034.jpg" alt="Hemothorax echo"></a>
+</div>
+</div>
+
+<div class="card" id="cxr-chest-tube">
+<h3>Chest Tube Management</h3>
+<h4>Physiology: Three-Bottle System</h4>
+<p>Collection → Water seal (intrapleural pressure: -15 to +2 cmH₂O) → Suction regulation</p>
+
+<h4>Air Leak</h4>
+<ol>
+  <li>先檢查「真漏氣」？管路連接？傷口滲漏？</li>
+  <li>Lung tear: 少量、多為自限性</li>
+  <li>Emphysematous lung tear / Bulla rupture</li>
+  <li>Airway (bronchial stump)</li>
+  <li>可 apply suction；<strong>不可 clamp 胸管</strong></li>
+  <li>Chemical pleurodesis: Minocin, OK-432</li>
+</ol>
+
+<h4>Fluid Drainage</h4>
+<ul>
+  <li>一般手術: 血水 → 水 (amount &lt;100 mL/day or &lt;1 mL/kg/8hr → 可拔)</li>
+  <li>Empyema: 膿水 → 水 (amount &lt;50 mL/day → 可拔)</li>
+  <li>Blood: apply suction, milking, avoid tube dysfunction</li>
+</ul>
+
+<div class="alert alert-danger"><strong>Massive hemothorax (&gt;1000 mL first hour or &gt;100 mL/hr x 4hrs):</strong><br>
+Clamp chest tube → massive fluid/transfusion → call for help → emergent operation<br>
+肺血管縫合端脫落: sudden large volume warm blood output, BP drop, tachycardia</div>
+
+<div class="fig-row">
+  <a href="figures/07_chest_xray_vent/page_043.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_043.jpg" alt="Three-bottle system"></a>
+  <a href="figures/07_chest_xray_vent/page_045.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_045.jpg" alt="Water seal physiology"></a>
+  <a href="figures/07_chest_xray_vent/page_052.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_052.jpg" alt="Chest tube insertion"></a>
+</div>
+</div>
+
+<div class="card" id="vent-modes">
+<h3>Ventilator Modes</h3>
+<p>Purpose: improve gas exchange (hypoxemia, hypercapnia) + relieve respiratory distress (↓WOB, prevent fatigue)</p>
+<p>Intubation indications: PaO₂ &lt;60, P/F &lt;200, PaCO₂ &gt;50 with pH &lt;7.2, airway protection</p>
+
+<table>
+  <tr><th>Mode</th><th>Control</th><th>Characteristics</th></tr>
+  <tr><td><strong>VC/AC</strong></td><td>Full (Volume)</td><td>Set: VT, flow, RR, PEEP, FiO₂</td></tr>
+  <tr><td><strong>PC/AC</strong></td><td>Full (Pressure)</td><td>Set: IP, Ti, RR, PEEP, FiO₂</td></tr>
+  <tr><td><strong>VC/SIMV</strong></td><td>Partial (Volume)</td><td>Set breaths + spontaneous; observe/train weaning</td></tr>
+  <tr><td><strong>PC/SIMV</strong></td><td>Partial (Pressure)</td><td>Same concept, pressure-targeted</td></tr>
+  <tr><td><strong>PSV/CPAP</strong></td><td>Spontaneous</td><td>PS triggered by patient breath; ↓WOB; weaning mode</td></tr>
+</table>
+<div class="fig-row">
+  <a href="figures/07_chest_xray_vent/page_060.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_060.jpg" alt="Ventilator modes overview"></a>
+  <a href="figures/07_chest_xray_vent/page_062.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_062.jpg" alt="Volume control"></a>
+  <a href="figures/07_chest_xray_vent/page_063.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_063.jpg" alt="Pressure control"></a>
+  <a href="figures/07_chest_xray_vent/page_064.jpg" target="_blank"><img src="figures/07_chest_xray_vent/page_064.jpg" alt="PSV"></a>
+</div>
+</div>
+
+<div class="card" id="vent-settings">
+<h3>Initial Ventilator Settings</h3>
+<table>
+  <tr><th>Parameter</th><th>Setting</th><th>Notes</th></tr>
+  <tr><td>FiO₂</td><td>Goal: PaO₂ &gt;60, SpO₂ &gt;90%</td><td>Start high, wean down</td></tr>
+  <tr><td>VT (Tidal Volume)</td><td>6-10 mL/kg IBW</td><td><strong>6-8 mL/kg if ARDS, COPD</strong></td></tr>
+  <tr><td>IP (Insp. Pressure)</td><td>15-20 cmH₂O above PEEP</td><td><strong>PIP &lt;30 cmH₂O</strong> (avoid barotrauma)</td></tr>
+  <tr><td>PEEP</td><td>5-10 cmH₂O</td><td>Lower in: post-cardiac surgery, ↑ICP, PTX</td></tr>
+  <tr><td>RR</td><td>8-12 /min</td><td>Adjust per PCO₂</td></tr>
+  <tr><td>Ti (I-time)</td><td>0.8-1.2 sec</td><td></td></tr>
+  <tr><td>I:E ratio</td><td>1:2 to 1:3</td><td>Longer expiration in COPD/Asthma</td></tr>
+  <tr><td>Flow rate</td><td>~VT/10 (LPM)</td><td>Descending ramp waveform</td></tr>
+</table>
+<div class="alert alert-info">Adjust according to underlying disease!</div>
+</div>
+
+<div class="card" id="vent-wean">
+<h3>Weaning & Extubation</h3>
+<h4>Weaning Prerequisites</h4>
+<ul>
+  <li>生命跡象穩定; ABG, CXR OK</li>
+  <li>無敗血症或其他持續惡化之疾病</li>
+  <li>Original problem solved or controlled</li>
+</ul>
+
+<h4>Weaning Parameters</h4>
+<table>
+  <tr><th>Parameter</th><th>Target</th></tr>
+  <tr><td>Pi max</td><td>&lt; -25 cmH₂O</td></tr>
+  <tr><td>PE max</td><td>&gt; 35 cmH₂O</td></tr>
+  <tr><td>VT</td><td>&gt; 5 mL/kg</td></tr>
+  <tr><td>RR</td><td>&lt; 30 /min</td></tr>
+  <tr><td>VE</td><td>&lt; 10 L/min; &lt; ½ max VE</td></tr>
+  <tr><td>VC</td><td>&gt; 10-15 mL/kg</td></tr>
+  <tr><td><strong>RSBI</strong> (RR/VT in L)</td><td><strong>&le; 105</strong></td></tr>
+</table>
+
+<h4>Weaning Steps</h4>
+<p>AC stable → (SIMV+PS) → CPAP+PSV → SBT → (Cuff leak test) → Extubation → BiPAP/O₂</p>
+<p>SBT methods: low PSV (&lt;6-8 cmH₂O), ATC mode, T-piece 30min-2hrs</p>
+
+<h4>Cuff Leak Test</h4>
+<p>[VT(set) - VT(decuff)] / VT(set) = leakage(%)<br>
+<strong>Passed:</strong> &gt;13-15% or &gt;110-130 mL</p>
+
+<h4>Extubation Criteria</h4>
+<ul>
+  <li>ABG, CXR OK</li>
+  <li>Weaning parameters OK</li>
+  <li>痰量少、不黏稠</li>
+  <li>精神狀態佳 (GCS & awareness)</li>
+  <li>呼吸、咳痰力量足夠</li>
+  <li>Endurance</li>
+</ul>
+
+<h4>術後無法脫離呼吸器的原因</h4>
+<ul>
+  <li>病患本身肺部疾病 (COPD, TB)</li>
+  <li>開胸手術的生理變化</li>
+  <li>肺實質切除</li>
+  <li>併發症</li>
+  <li>長期插管、肌肉萎縮</li>
+  <li>營養不足</li>
+</ul>
+</div>
+
+<!-- ========================================== -->
+<!-- ANTIBIOTICS -->
+<!-- ========================================== -->
+<h2 id="abx-pathogens">Ch7. Antibiotics</h2>
+<p class="source"><span class="tag tag-abx">Antibiotics</span> 孫幸筠 (台大感染科) — <a href="pdf_originals/04.外科加護病房抗生素使用原則_孫幸筠.pdf" target="_blank">📄 原始 PDF</a></p>
+
+<div class="card">
+<h3>Common Pathogens by Site of Infection</h3>
+<table>
+  <tr><th>Site</th><th>Common Pathogens</th></tr>
+  <tr><td><strong>Skin/Soft tissue</strong></td><td>S. aureus, S. pyogenes, S. epidermidis</td></tr>
+  <tr><td><strong>Lower Resp (Community)</strong></td><td>S. pneumoniae, H. influenzae, K. pneumoniae, Legionella, Mycoplasma</td></tr>
+  <tr><td><strong>Lower Resp (Hospital)</strong></td><td>K. pneumoniae, P. aeruginosa, Enterobacter, Serratia, S. aureus</td></tr>
+  <tr><td><strong>Abdomen</strong></td><td>E. coli, Proteus, Klebsiella, Enterococcus, Bacteroides</td></tr>
+  <tr><td><strong>UTI</strong></td><td>E. coli, Proteus, Klebsiella, Enterococcus, S. saprophyticus</td></tr>
+  <tr><td><strong>Bone/Joint</strong></td><td>S. aureus, S. epidermidis, Streptococci, N. gonorrhoeae, GNR</td></tr>
+  <tr><td><strong>Meningitis</strong></td><td>S. pneumoniae, N. meningitidis, H. influenzae, GBS, E. coli, Listeria</td></tr>
+</table>
+<div class="fig-row">
+  <a href="figures/04_antibiotics/page_011.jpg" target="_blank"><img src="figures/04_antibiotics/page_011.jpg" alt="Bacteria by site"></a>
+</div>
+</div>
+
+<div class="card" id="abx-empiric">
+<h3>Empiric vs Definitive Antibiotics</h3>
+<h4>Empiric (經驗性)</h4>
+<ul>
+  <li>Based on: 感染部位 → 可能致病菌 → 病人特徵</li>
+  <li>選用較<strong>廣效</strong>抗生素</li>
+  <li>給藥前先做培養！（痰、尿、血液）</li>
+</ul>
+<h4>Definitive (確定性)</h4>
+<ul>
+  <li>依培養結果選用<strong>窄效</strong>抗生素</li>
+  <li>副作用較少、價格較便宜</li>
+</ul>
+</div>
+
+<div class="card" id="abx-spectrum">
+<h3>Antibiotic Spectrum Tables</h3>
+<h4>Drug of Choice Summary</h4>
+<table>
+  <tr><th>Pathogen</th><th>1st Choice</th><th>Alt 1</th><th>Alt 2</th></tr>
+  <tr><td><strong>MSSA</strong></td><td>Oxacillin</td><td>1st gen cephem</td><td>Vancomycin</td></tr>
+  <tr><td><strong>MRSA</strong></td><td>Vancomycin</td><td>Teicoplanin</td><td>Linezolid/Daptomycin</td></tr>
+  <tr><td><strong>Streptococcus</strong></td><td>Penicillin G</td><td>Cephalosporin</td><td>Vancomycin</td></tr>
+  <tr><td><strong>Enterococcus</strong></td><td>Ampicillin / Pen G</td><td>Vancomycin</td><td></td></tr>
+  <tr><td><strong>E. coli / Klebsiella</strong></td><td>Cephalosporin</td><td>BL/BLI</td><td>Fluoroquinolone</td></tr>
+  <tr><td><strong>Pseudomonas</strong></td><td>Extended Pc / 3rd cephem(+)</td><td>Monobactam</td><td>Fluoroquinolone</td></tr>
+  <tr><td><strong>Bacteroides</strong></td><td>Metronidazole / Clindamycin</td><td>BL/BLI</td><td>Cephamycin</td></tr>
+</table>
+
+<h4>Key BL/BLI Combinations</h4>
+<table>
+  <tr><th>Combination</th><th>Trade Name</th><th>Coverage</th></tr>
+  <tr><td>Ampicillin + Sulbactam</td><td><strong>Unasyn</strong></td><td>MSSA, Strep, Enterococcus, some GNR, anaerobes</td></tr>
+  <tr><td>Amoxicillin + Clavulanic acid</td><td><strong>Augmentin</strong></td><td>Similar to Unasyn (oral)</td></tr>
+  <tr><td>Piperacillin + Tazobactam</td><td><strong>Tazocin</strong></td><td>Broadest: +Pseudomonas, +Enterobacter, +anaerobes</td></tr>
+  <tr><td>Cefoperazone + Sulbactam</td><td><strong>Brosym</strong></td><td>Similar + Pseudomonas</td></tr>
+</table>
+
+<h4>Cephalosporin Generations</h4>
+<table>
+  <tr><th>Gen</th><th>Examples</th><th>Spectrum</th></tr>
+  <tr><td>1st</td><td>Cefazolin (IV), Cephalexin (PO)</td><td>Good GP (MSSA+++), limited GN</td></tr>
+  <tr><td>2nd</td><td>Cefuroxime; Cephamycin: Cefoxitin, Cefmetazole</td><td>Better GN; cephamycin: +anaerobes</td></tr>
+  <tr><td>3rd (-)</td><td>Ceftriaxone, Cefotaxime; Flumoxef</td><td>Excellent GN, moderate GP</td></tr>
+  <tr><td>3rd (+)</td><td>Ceftazidime, Cefoperazone</td><td>+Pseudomonas</td></tr>
+  <tr><td>4th</td><td>Cefepime</td><td>Broadest: GP+GN+Pseudo</td></tr>
+  <tr><td>5th</td><td>Ceftaroline (Zinforo)</td><td>+MRSA (only cephalosporin)</td></tr>
+</table>
+
+<div class="alert alert-info"><strong>Carbapenem exceptions:</strong> Carbapenems cover almost everything EXCEPT: (1) MRSA, (2) E. faecium, (3) Stenotrophomonas maltophilia</div>
+<div class="fig-row">
+  <a href="figures/04_antibiotics/page_029.jpg" target="_blank"><img src="figures/04_antibiotics/page_029.jpg" alt="Penicillin spectrum"></a>
+  <a href="figures/04_antibiotics/page_035.jpg" target="_blank"><img src="figures/04_antibiotics/page_035.jpg" alt="Cephalosporin spectrum"></a>
+  <a href="figures/04_antibiotics/page_036.jpg" target="_blank"><img src="figures/04_antibiotics/page_036.jpg" alt="Carbapenem spectrum"></a>
+  <a href="figures/04_antibiotics/page_047.jpg" target="_blank"><img src="figures/04_antibiotics/page_047.jpg" alt="FQ/Vanc/Macrolide"></a>
+</div>
+</div>
+
+<div class="card" id="abx-duration">
+<h3>Antibiotic Duration</h3>
+<table>
+  <tr><th>Infection</th><th>Duration</th><th>Notes</th></tr>
+  <tr><td>Bacteremia (no focus)</td><td>14 days total</td><td>IV + PO combined</td></tr>
+  <tr><td>Meningococcal meningitis</td><td>7 days</td><td>Max dose IV throughout</td></tr>
+  <tr><td>Pneumococcal meningitis</td><td>10-14 days</td><td>Max dose IV throughout</td></tr>
+  <tr><td>S. aureus endocarditis</td><td>4 weeks</td><td>Max dose IV</td></tr>
+  <tr><td>Enterococcal endocarditis</td><td>4-6 weeks</td><td>Max dose IV</td></tr>
+  <tr><td>Septic arthritis (S. aureus/GN)</td><td>4 weeks</td><td>Max dose IV</td></tr>
+  <tr><td>Vertebral osteomyelitis</td><td>6 weeks</td><td>Other sites: 4 weeks</td></tr>
+  <tr><td>Pneumonia (S. pneumo)</td><td>Afebrile + 3-5 days (min 5)</td><td></td></tr>
+  <tr><td>Pneumonia (Pseudomonas)</td><td>14-21 days</td><td></td></tr>
+  <tr><td>Pneumonia (Legionella)</td><td>21 days</td><td></td></tr>
+  <tr><td>Peritonitis</td><td>10-12 days</td><td></td></tr>
+  <tr><td>Abscess</td><td>&ge;3 weeks</td><td></td></tr>
+</table>
+</div>
+
+<div class="card" id="abx-mrsa">
+<h3>MRSA Drugs</h3>
+<table>
+  <tr><th>Drug</th><th>Class</th><th>MOA</th><th>Activity</th><th>Price (NT$/vial)</th></tr>
+  <tr><td><strong>Vancomycin</strong></td><td>Glycopeptide</td><td>Cell wall</td><td>Slowly cidal</td><td>90 (500mg)</td></tr>
+  <tr><td><strong>Teicoplanin</strong></td><td>Glycopeptide</td><td>Cell wall</td><td>Slowly cidal</td><td>585 (200mg)</td></tr>
+  <tr><td><strong>Linezolid (Zyvox)</strong></td><td>Oxazolidinone</td><td>Ribosomal 50S</td><td>Static</td><td>1093 (600mg)</td></tr>
+  <tr><td><strong>Daptomycin (Cubicin)</strong></td><td>Lipopeptide</td><td>Cell membrane</td><td>Rapidly cidal</td><td>3809 (500mg)</td></tr>
+  <tr><td><strong>Tigecycline (Tygacil)</strong></td><td>Glycylcycline</td><td>Ribosomal 30S</td><td>Static</td><td>1738 (50mg)</td></tr>
+  <tr><td><strong>Ceftaroline (Zinforo)</strong></td><td>5th gen Cephalosporin</td><td>Cell wall (PBP2a)</td><td>Bactericidal</td><td>1724 (600mg)</td></tr>
+</table>
+</div>
+
+<div class="card" id="abx-mdr">
+<h3>MDR Gram-Negative Treatment</h3>
+<h4>CRAB (Carbapenem-resistant A. baumannii)</h4>
+<ul>
+  <li><strong>High-dose sulbactam</strong> (6-9 g/day IV in 3-4 divided doses) + at least one other agent</li>
+  <li>Other agents: Polymyxin B, Minocycline (200mg Q12H), Tigecycline, Cefiderocol</li>
+</ul>
+<h4>Polymyxin B vs Colistin (Polymyxin E)</h4>
+<ul>
+  <li>Polymyxin B: active drug, minimal renal excretion</li>
+  <li>Colistin: prodrug (CMS), excreted renally → useful for UTI</li>
+  <li>Dose by IBW (ideal body weight)</li>
+</ul>
+<h4>Fosfomycin</h4>
+<p>Useful against VRE, MRSA, ESBL, CRE, MDR Pseudomonas (depends on local antibiogram)</p>
+
+<div class="fig-row">
+  <a href="figures/04_antibiotics/page_066.jpg" target="_blank"><img src="figures/04_antibiotics/page_066.jpg" alt="Resistance mechanisms"></a>
+  <a href="figures/04_antibiotics/page_069.jpg" target="_blank"><img src="figures/04_antibiotics/page_069.jpg" alt="Carbapenemase types"></a>
+  <a href="figures/04_antibiotics/page_072.jpg" target="_blank"><img src="figures/04_antibiotics/page_072.jpg" alt="New agents for CRO"></a>
+</div>
+</div>
+
+<div class="card" id="abx-fungal">
+<h3>Antifungals</h3>
+<h4>Candidemia Risk Factors</h4>
+<ul>
+  <li>CVC, TPN, broad-spectrum antibiotics, AKI/HD, prior surgery (esp. abdominal), GI perforation/leak, ICU patients</li>
+</ul>
+<h4>Prediction Rules</h4>
+<ul>
+  <li><strong>Candida Score:</strong> Parenteral nutrition (1) + Surgery (1) + Multifocal colonization (1) + Severe sepsis (2) → &ge;3 consider empiric Rx</li>
+  <li><strong>Ostrosky-Zeichner:</strong> 1 major (DM/systemic Abx/CVP) + 2 minor (TPN/major surgery/pancreatitis/steroids)</li>
+</ul>
+<h4>Aspergillosis Risk</h4>
+<ul>
+  <li>Neutropenia (&lt;500 for &gt;10 days), hematological malignancy, transplant, prolonged steroids (&ge;0.3 mg/kg for &gt;3 weeks), post-influenza/COVID-19</li>
+</ul>
+<h4>Antifungal Spectrum</h4>
+<div class="fig-row">
+  <a href="figures/04_antibiotics/page_094.jpg" target="_blank"><img src="figures/04_antibiotics/page_094.jpg" alt="Antifungal spectrum"></a>
+</div>
+<h4>Azole TDM at NTUH</h4>
+<table>
+  <tr><th>Drug</th><th>Target Trough (mcg/mL)</th><th>Steady State</th></tr>
+  <tr><td>Voriconazole</td><td>2-6 (Tx); 1-6 (prophy)</td><td>Day 5-7</td></tr>
+  <tr><td>Itraconazole</td><td>1-4 (Tx); &gt;0.5 (prophy)</td><td>Day 7-10</td></tr>
+  <tr><td>Posaconazole</td><td>1.25-1.83 (Tx); 0.7-1.83 (prophy)</td><td>Day 7-10</td></tr>
+  <tr><td>Isavuconazole</td><td>2-5</td><td>Day 14</td></tr>
+</table>
+<p class="source">NTUH TDM: 每週三 11am 前送件 → 週四報告。毒藥物鑑定暨檢驗中心以 LC-MS 檢測。</p>
+</div>
+
+<!-- ========================================== -->
+<!-- PADIS & NUTRITION -->
+<!-- ========================================== -->
+<h2 id="padis-pain">Ch8. Pain, Sedation, Delirium & Nutrition</h2>
+<p class="source"><span class="tag tag-gs">General Surgery</span> 邱敬棠 — PADIS Guidelines (SCCM 2018) — <a href="pdf_originals/05.一般外科加護病房_邱敬棠.pdf" target="_blank">📄 原始 PDF</a></p>
+
+<div class="card">
+<h3>入門三件事</h3>
+<div class="kv">
+  <span>1. Frailty</span>
+  <span>2. Delirium</span>
+  <span>3. Nutrition</span>
+</div>
+<ul>
+  <li><strong>Frailty:</strong> 預測短期及6個月預後，比年齡更重要。病人兩周前的狀況決定未來。</li>
+  <li>預後不確定時需要 <strong>Time-Limited Trial</strong></li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Pain Assessment & Management</h3>
+<div class="alert alert-success"><strong>止痛先於鎮靜 (Analgesia-Based Sedation)</strong></div>
+<h4>Assessment Tools</h4>
+<table>
+  <tr><th>Patient Type</th><th>Tool</th><th>Target</th></tr>
+  <tr><td>Can communicate</td><td><strong>NRS</strong> (0-10) / Visual NRS</td><td>NRS &le; 3</td></tr>
+  <tr><td>Cannot communicate but observable</td><td><strong>BPS</strong> (Behavior Pain Scale)</td><td>BPS &le; 5</td></tr>
+  <tr><td>Cannot communicate but observable</td><td><strong>CPOT</strong> (Critical-Care Pain Observation Tool)</td><td>CPOT &lt; 3</td></tr>
+</table>
+<div class="alert alert-warn">生命徵象（HR, BP, RR, SpO₂）<strong>不是</strong>評估疼痛的有效指標！只適合做為啟動評估的線索。</div>
+
+<h4>Pharmacological Management</h4>
+<ul>
+  <li><strong>Opioid</strong> 為第一線（Fentanyl 最常用 in ICU）</li>
+  <li><strong>Multimodal Analgesia</strong> 降低鴉片用量: Acetaminophen, Nefopam, Ketamine, IV Lidocaine, Gabapentin/Pregabalin</li>
+  <li><strong>NSAID:</strong> PADIS 建議術後止痛不超過一劑（腎毒性 + 腸吻合 leak 風險）; diclofenac 毒性偏大</li>
+</ul>
+<h4>Non-pharmacological</h4>
+<ul>
+  <li>按摩（四肢或背部 10-30分鐘, 1-2次/天）</li>
+  <li>音樂（移除胸管、心導管、翻身前）</li>
+  <li>處置時：冰敷、呼吸放鬆</li>
+</ul>
+<div class="fig-row">
+  <a href="figures/05_general_surgery/page_012.jpg" target="_blank"><img src="figures/05_general_surgery/page_012.jpg" alt="NRS scale"></a>
+  <a href="figures/05_general_surgery/page_015.jpg" target="_blank"><img src="figures/05_general_surgery/page_015.jpg" alt="BPS scale"></a>
+  <a href="figures/05_general_surgery/page_016.jpg" target="_blank"><img src="figures/05_general_surgery/page_016.jpg" alt="CPOT scale"></a>
+  <a href="figures/05_general_surgery/page_019.jpg" target="_blank"><img src="figures/05_general_surgery/page_019.jpg" alt="Fentanyl"></a>
+</div>
+</div>
+
+<div class="card" id="padis-sedation">
+<h3>Sedation</h3>
+<div class="alert alert-info"><strong>輕度鎮靜比重度好！</strong> 縮短拔管時間、減少氣切機率。建議使用 RASS 0/-1。</div>
+<h4>Assessment</h4>
+<ul>
+  <li>輕中度: <strong>RASS</strong> (Richmond Agitation-Sedation Scale) or SAS</li>
+  <li>重度/NMB: <strong>BIS</strong> (Bispectral Index)</li>
+</ul>
+
+<h4>Sedative Agents</h4>
+<table>
+  <tr><th>Drug</th><th>Advantages</th><th>Disadvantages</th></tr>
+  <tr><td><strong>Propofol</strong></td><td>較 BZD 不易譫妄、早拔管; 降腦壓、控制癲癇; 不需肝腎調整; 許多場合第一線</td><td>低血壓、血管擴張; <strong>PRIS</strong> (極罕見: &gt;48hrs + &gt;4mg/kg/hr)</td></tr>
+  <tr><td><strong>Dexmedetomidine</strong></td><td>易喚醒的自然睡眠; 可減少鴉片; 治療躁動（妨礙拔管時）</td><td>心搏過緩; <strong>不推薦</strong>用於助眠或預防譫妄</td></tr>
+  <tr><td><strong>BZD (Midazolam)</strong></td><td>Control seizures</td><td><strong>避免使用：</strong>↑ICU天數、↑呼吸器時間、↑譫妄</td></tr>
+</table>
+
+<div class="alert alert-danger"><strong>Propofol Infusion Syndrome (PRIS):</strong><br>
+無法解釋的緩脈 + 代謝性酸中毒 + 橫紋肌溶解 + 高血脂 + 肝腎衰竭<br>
+危險因子：長時間 (&gt;48hrs) 大量 (&gt;4 mg/kg/hr)、年輕、低碳水化合物攝取</div>
+</div>
+
+<div class="card" id="padis-delirium">
+<h3>Delirium (Acute Brain Injury)</h3>
+<p>與 ICU 轉出後認知障礙、較長住院天數<strong>強烈相關</strong></p>
+<h4>Assessment Tools</h4>
+<ul>
+  <li><strong>CAM-ICU</strong> (Confusion Assessment Method for ICU)</li>
+  <li><strong>ICDSC</strong> (Intensive Care Delirium Screening Checklist)</li>
+</ul>
+<h4>Risk Factors</h4>
+<ul>
+  <li><strong>Can change:</strong> BZD use, blood transfusion</li>
+  <li><strong>Cannot change:</strong> Age, dementia, prior coma, emergency surgery/trauma, APACHE/ASA severity</li>
+</ul>
+<h4>Management</h4>
+<ul>
+  <li><strong>不建議常規使用</strong> Haloperidol 或 atypical antipsychotics 治療譫妄</li>
+  <li>若焦慮/恐懼/妄想/躁動有自傷傷人風險 → 可明智使用 Haloperidol</li>
+  <li>插管病人躁動妨礙脫離呼吸器 → 考慮 <strong>Dexmedetomidine</strong></li>
+</ul>
+<h4>Prevention</h4>
+<ul>
+  <li>避免 BZD、避免不必要輸血</li>
+  <li>促進睡眠、早期活動、避免噪音</li>
+</ul>
+</div>
+
+<div class="card success" id="padis-bundle">
+<h3>ABCDEF Bundle</h3>
+<table>
+  <tr><td><strong>A</strong></td><td>Assess, prevent, and manage <strong>pain</strong></td></tr>
+  <tr><td><strong>B</strong></td><td><strong>Both</strong> spontaneous awakening and breathing trials</td></tr>
+  <tr><td><strong>C</strong></td><td><strong>Choice</strong> of analgesia and sedation</td></tr>
+  <tr><td><strong>D</strong></td><td><strong>Delirium</strong>: assess, prevent, and manage</td></tr>
+  <tr><td><strong>E</strong></td><td><strong>Early</strong> mobility and exercise</td></tr>
+  <tr><td><strong>F</strong></td><td><strong>Family</strong> engagement and empowerment</td></tr>
+</table>
+<h4>Early Mobility Criteria (No Contraindications)</h4>
+<ul>
+  <li>CV: HR 60-130, SBP 90-180 (or MAP 60-100)</li>
+  <li>Resp: RR 5-40, SpO₂ &ge;88%, FiO₂ &lt;60%, PEEP &lt;10</li>
+  <li>Neuro: Opens eyes to voice</li>
+</ul>
+
+<h4>Sleep</h4>
+<ul>
+  <li>非藥物: 呼吸器調回 AC mode, 降噪音/光, 眼罩, 集中照護於白天/小夜</li>
+  <li>DEX 不推薦用於助眠</li>
+</ul>
+<div class="fig-row">
+  <a href="figures/05_general_surgery/page_045.jpg" target="_blank"><img src="figures/05_general_surgery/page_045.jpg" alt="ABCDEF Bundle"></a>
+  <a href="figures/05_general_surgery/page_029.jpg" target="_blank"><img src="figures/05_general_surgery/page_029.jpg" alt="RASS scale"></a>
+  <a href="figures/05_general_surgery/page_038.jpg" target="_blank"><img src="figures/05_general_surgery/page_038.jpg" alt="CAM-ICU"></a>
+</div>
+</div>
+
+<div class="card" id="nutrition">
+<h3>ICU Nutrition</h3>
+<h4>Core Principles</h4>
+<ul>
+  <li>身體受傷 → 壓力荷爾蒙 + 發炎 → 分解醣/脂肪/蛋白質 + 胰島素抗性</li>
+  <li>圍術期營養是<strong>降低異化的關鍵</strong></li>
+  <li>術前飲用清流質（碳水化合物）直到<strong>術前2小時</strong>都安全（ERAS）</li>
+  <li>術後禁食沒有科學證據；早期進食並未增加大腸直腸手術滲漏</li>
+</ul>
+
+<h4>Nutritional Assessment (NRS-2002)</h4>
+<ul>
+  <li>營養不良指標: 半年體重減 10-15%+; BMI &lt;18.5; NRS &gt;5; Albumin &lt;3 g/dL (爭議)</li>
+  <li>營養不良 → 手術併發症、預後的重要因子</li>
+  <li>應給予 7-14 天營養治療，<strong>可能延後手術</strong></li>
+</ul>
+
+<div class="alert alert-danger"><strong>過早大量營養傷害病人！營養不是越多越好！</strong><br>
+Refeeding syndrome risk → 從低量開始漸進式增加</div>
+
+<h4>Intestinal Failure Types</h4>
+<table>
+  <tr><th>Type</th><th>Duration</th><th>Examples</th></tr>
+  <tr><td>Type 1</td><td>&lt;28 days</td><td>Post-op ileus, sepsis</td></tr>
+  <tr><td>Type 2</td><td>Until discharge</td><td>High-output stoma, fistula</td></tr>
+  <tr><td>Type 3</td><td>Permanent</td><td>Short bowel syndrome</td></tr>
+</table>
+
+<h4>Nutrition Prescription</h4>
+<ul>
+  <li>數天內恢復經口 = 最佳策略</li>
+  <li>若不行 → 腸道幫浦管灌，從 <strong>20 mL/hr</strong> 開始</li>
+  <li>目標: <strong>18-20 kcal/kg/day</strong> (急性期)</li>
+  <li>除非功能障礙 5-10 天以上才需人工營養</li>
+  <li>TPN: 嚴密監測血糖、水分、鹽</li>
+</ul>
+
+<h4>Wound Healing & Nutrition</h4>
+<p>三階段: Inflammation → Proliferation → Remodeling</p>
+<p>營養不良 + 傷口 = 惡性循環 (↓angiogenesis, ↓collagen, 延長發炎期, ↓WBC phagocytosis)</p>
+<ul>
+  <li>打斷惡性循環: 能量 25-30 → 30-35 kcal/kg</li>
+  <li>蛋白質 1-1.2 → 1.2-1.5 g/kg</li>
+  <li>Micronutrients: Arginine, Zinc, Vitamin C</li>
+</ul>
+
+<h4>結論</h4>
+<div class="kv">
+  <span>Frailty: 病人兩周前狀況決定未來</span>
+  <span>Delirium: ABCDEF Bundle</span>
+  <span class="red">營養: 變爛不給，等開始長肉</span>
+</div>
+</div>
+
+<!-- ========================================== -->
+<!-- FIGURE INDEX -->
+<!-- ========================================== -->
+<h2 id="fig-index">Complete Slide Figure Index</h2>
+<p>All 508 teaching slide pages organized by chapter. Click any image to view full size.</p>
+
+<div class="card">
+<h3>01. 心血管外科加護病房照護 — 王植賢 (78 slides)</h3>
+<p><a href="pdf_originals/01.心血管外科加護病房照護_王植賢.pdf" target="_blank">📄 原始 PDF</a> | <a href="figures/01_cardiovascular/" target="_blank">📁 投影片圖檔</a></p>
+<p>Key figures: p7 CPB circuit, p10 CABG grafts, p18 AV anatomy, p25 valve selection, p27 valve complications, p34 hemorrhagic shock table, p41 Ca²⁺ mechanism, p50+55 drug tables, p57-60 IABP, p65-76 ECMO</p>
+</div>
+
+<div class="card">
+<h3>02. 敗血症指引 — 邱敬棠 (54 slides)</h3>
+<p><a href="pdf_originals/02.嚴重敗血症和敗血性休克治療_邱敬棠.pdf" target="_blank">📄 原始 PDF</a> | <a href="figures/02_sepsis/" target="_blank">📁 投影片圖檔</a></p>
+<p>Key figures: p4-5 SOFA/Sepsis definition, p9 hypoperfusion signs, p28 PLR test, p32 FR comparison table, p45 sepsis pathophysiology, p50 oXiris, p53 SSC bundle summary</p>
+</div>
+
+<div class="card">
+<h3>03. 神經外科加護病房照護 — 陳以幸 (42 slides)</h3>
+<p><a href="pdf_originals/03.神經外科加護病房照護_陳以幸.pdf" target="_blank">📄 原始 PDF</a> | <a href="figures/03_neurosurgery/" target="_blank">📁 投影片圖檔</a></p>
+<p>Key figures: p3 EDH CT, p7-8 SDH CT + anatomy diagram (EDH vs SDH), p11 chronic SDH CT, p13 tSAH CT, p14 contusion case, p15 contusion blossoming, p16 DAI MRI, p18 ICP management list, p19 positioning, p22 EVD, p24 TTM</p>
+</div>
+
+<div class="card">
+<h3>04. 抗生素使用原則 — 孫幸筠 (101 slides)</h3>
+<p><a href="pdf_originals/04.外科加護病房抗生素使用原則_孫幸筠.pdf" target="_blank">📄 原始 PDF</a> | <a href="figures/04_antibiotics/" target="_blank">📁 投影片圖檔</a></p>
+<p>Key figures: p11 bacteria by site, p27 beta-lactam structure, p29-36 spectrum tables (penicillins, cephems, carbapenem), p38 fluoroquinolones, p43 MRSA drugs table, p47 FQ/Vanc/Macrolide, p51 drug of choice summary, p66 resistance mechanisms, p69 carbapenemase types, p72 new agents, p88 candida prediction, p94 antifungal spectrum, p96 azole TDM</p>
+</div>
+
+<div class="card">
+<h3>05. 一般外科加護病房 — 邱敬棠 (70 slides)</h3>
+<p><a href="pdf_originals/05.一般外科加護病房_邱敬棠.pdf" target="_blank">📄 原始 PDF</a> | <a href="figures/05_general_surgery/" target="_blank">📁 投影片圖檔</a></p>
+<p>Key figures: p5-6 Frailty scales, p12 NRS, p15 BPS, p16 CPOT, p19 Fentanyl, p22 multimodal analgesia, p29 RASS, p33 Dexmedetomidine, p38 CAM-ICU, p43 delirium algorithm, p45 ABCDEF bundle, p59 NRS-2002, p64-65 nutrition overfeeding</p>
+</div>
+
+<div class="card">
+<h3>06. 血液動力學監測及輸液治療 — 韋凌亦 (49 slides)</h3>
+<p><a href="pdf_originals/06.血液動力學監測及輸液治療_韋凌亦.pdf" target="_blank">📄 原始 PDF</a> | <a href="figures/06_hemodynamics/" target="_blank">📁 投影片圖檔</a></p>
+<p>Key figures: p4-8 A-line and damping, p14-16 CVP and compliance, p20-21 PA catheter, p31-32 heart-lung interaction, p36 PLR, p39-41 fluid types</p>
+</div>
+
+<div class="card">
+<h3>07. 胸部影像判讀與呼吸器 — 李昕陽 (76 slides)</h3>
+<p><a href="pdf_originals/07.常見胸部影像判讀與呼吸器基本概念_李昕陽.pdf" target="_blank">📄 原始 PDF</a> | <a href="figures/07_chest_xray_vent/" target="_blank">📁 投影片圖檔</a></p>
+<p>Key figures: p3-6 CXR landmarks, p8-11 ETT position, p13-17 chest tube, p18-23 CVC, p26-27 pneumothorax, p28 pneumomediastinum, p31-34 pleural effusion, p43-45 3-bottle system, p52-54 chest tube insertion, p56-66 ventilator modes/settings, p69-71 weaning parameters</p>
+</div>
+
+<div class="card">
+<h3>08. 創傷加護病房照護 — 許立民 (38 slides)</h3>
+<p><a href="pdf_originals/08.創傷加護病房照護_許立民.pdf" target="_blank">📄 原始 PDF</a> | <a href="figures/08_trauma/" target="_blank">📁 投影片圖檔</a></p>
+<p>Key figures: p7 trauma flow, p10-11 FAST, p17 pelvic binder, p22-25 lethal triad/massive transfusion, p28 crystalloid vs plasma, p32-38 abdominal compartment syndrome</p>
+</div>
+
+<hr style="margin: 40px 0;">
+<p style="text-align: center; color: var(--muted); font-size: 13px;">
+  ICU Survival Guide | Generated from NTUH Surgical ICU Teaching Materials (2025)<br>
+  8 lectures, 508 slides | For resident quick reference<br>
+  Use browser Ctrl+F / Cmd+F to search
+</p>
+
+</div><!-- end main -->
+</body>
+</html>
